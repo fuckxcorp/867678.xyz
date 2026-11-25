@@ -242,31 +242,27 @@
   text-align: right;
 }
 
-.speed-charts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  margin-top: 14px;
-}
-
 .speed-chart {
   --speed-down: var(--color-accent);
   --speed-up: color-mix(in srgb, var(--color-accent) 30%, #c4a06a);
   min-width: 0;
+  margin-top: 14px;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-bg-subtle);
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
 
 .speed-chart-heading {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  min-width: 0;
+}
+
+.speed-chart-heading > :last-child {
+  text-align: right;
 }
 
 .speed-chart h3 {
@@ -277,12 +273,11 @@
 }
 
 .speed-chart-value {
-  min-width: 0;
+  display: block;
   color: var(--color-text-strong);
   font-size: 1rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
-  text-align: right;
   overflow-wrap: anywhere;
 }
 
@@ -292,24 +287,22 @@
   height: 168px;
 }
 
-.speed-legend {
-  display: flex;
-  gap: 14px;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-}
-
 .legend-down,
 .legend-up {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
+}
+
+.legend-up {
+  justify-content: flex-end;
 }
 
 .legend-down::before,
 .legend-up::before {
   content: "";
-  width: 12px;
+  flex: 0 0 12px;
   height: 2px;
   border-radius: 1px;
   background: var(--speed-down);

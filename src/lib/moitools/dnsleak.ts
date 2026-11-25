@@ -1,8 +1,7 @@
 import { fetchWithTimeout } from "./network";
 
-interface LeakRow {
-  ip?: string;
-  type?: string;
+interface DnsProbe {
+  ip?: Record<string, number>;
 }
 
 interface IpinfoLite {
@@ -20,9 +19,6 @@ interface ResolverView {
   asn: string;
 }
 
-const BASH = "https://bash.ws";
-const IPINFO_TOKEN = "eee846770ad167";
-// The official bash.ws test fires 10 probe subdomains; fewer can miss resolvers.
 const PROBES = 10;
 
 const json = async <T>(url: string, signal?: AbortSignal): Promise<T> => {
@@ -30,13 +26,6 @@ const json = async <T>(url: string, signal?: AbortSignal): Promise<T> => {
   if (!response.ok)
     throw new Error(`${response.status} ${response.statusText}`);
   return response.json() as Promise<T>;
-};
-
-const text = async (url: string, signal?: AbortSignal): Promise<string> => {
-  const response = await fetchWithTimeout(url, { cache: "no-store", signal });
-  if (!response.ok)
-    throw new Error(`${response.status} ${response.statusText}`);
-  return (await response.text()).trim();
 };
 
 const flagOf = (code: string): string => {
@@ -53,7 +42,7 @@ const lookup = async (
 ): Promise<IpinfoLite> => {
   try {
     return await json<IpinfoLite>(
-      `https://api.ipinfo.io/lite/${encodeURIComponent(ip)}?token=${IPINFO_TOKEN}`,
+      `https://api.ipinfo.io/lite/${encodeURIComponent(ip)}?token=eee846770ad167`,
       signal,
     );
   } catch {
@@ -61,33 +50,33 @@ const lookup = async (
   }
 };
 
-const triggerLookups = async (
-  id: string,
-  signal: AbortSignal,
-): Promise<void> => {
-  await Promise.allSettled(
+const detectResolvers = async (signal: AbortSignal): Promise<string[]> => {
+  // IPLeak uses a 40-character session and a fresh hostname for each probe.
+  const session = Array.from(
+    crypto.getRandomValues(new Uint8Array(20)),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  const results = await Promise.allSettled(
     Array.from({ length: PROBES }, (_, index) =>
-      fetchWithTimeout(`https://${index}.${id}.bash.ws/?t=${Date.now()}`, {
-        mode: "no-cors",
-        cache: "no-store",
+      json<DnsProbe>(
+        `https://${session}-${index + 1}.ipleak.net/dnsdetection/`,
         signal,
-      }),
+      ),
     ),
   );
-};
+  signal.throwIfAborted();
+  if (results.every((result) => result.status === "rejected")) {
+    throw new Error("DNS detection service unavailable");
+  }
 
-const wait = (ms: number, signal: AbortSignal): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const timeout = window.setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        window.clearTimeout(timeout);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
+  const resolvers = new Set<string>();
+  for (const result of results) {
+    if (result.status === "fulfilled" && result.value.ip) {
+      for (const ip of Object.keys(result.value.ip)) resolvers.add(ip);
+    }
+  }
+  return [...resolvers];
+};
 
 const setState = (state: "wait" | "ok" | "fail"): void => {
   document.getElementById("dns-results")?.setAttribute("data-state", state);
@@ -147,35 +136,20 @@ const run = async (signal: AbortSignal): Promise<void> => {
   setList([emptyItem("Testing...")]);
 
   try {
-    const id = await text(`${BASH}/id`, signal);
-    if (!id) throw new Error("Missing test id");
-    await triggerLookups(id, signal);
-
-    // Resolver results are not ready right after the probes; poll with
-    // increasing delays before giving up.
-    let results: LeakRow[] = [];
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (attempt) await wait(800 * attempt, signal);
-      results = await json<LeakRow[]>(
-        `${BASH}/dnsleak/test/${id}?json`,
-        signal,
-      );
-      const resolvers = results.filter((row) => row.type === "dns" && row.ip);
-      if (resolvers.length) {
-        const views = await Promise.all(
-          resolvers.map((row) => enrich(row.ip as string, signal)),
-        );
-        setList(views.map(resolverItem));
-        setState("ok");
-        return;
-      }
+    const resolvers = await detectResolvers(signal);
+    if (resolvers.length === 0) {
+      setList([emptyItem("No resolvers reported")]);
+      setState("fail");
+      return;
     }
 
-    setList([emptyItem("No resolvers reported")]);
-    setState("fail");
+    const views = await Promise.all(resolvers.map((ip) => enrich(ip, signal)));
+    signal.throwIfAborted();
+    setList(views.map(resolverItem));
+    setState("ok");
   } catch (error) {
     if (signal.aborted) throw error;
-    setList([emptyItem("Failed")]);
+    setList([emptyItem("DNS test service unavailable")]);
     setState("fail");
   }
 };

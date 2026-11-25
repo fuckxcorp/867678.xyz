@@ -1,5 +1,6 @@
 import { el } from "./dom";
 import { createSpeedChart } from "./speedchart";
+import type { SpeedPhase } from "./speedchart";
 import { fetchWithTimeout, pauseBackgroundNetworkTasks } from "./network";
 
 const LATENCY_TARGETS = [
@@ -33,6 +34,11 @@ const DOWN_MS = 10_000;
 const UP_MS = 6_000;
 const CONNECT_TIMEOUT_MS = 10_000;
 const UPLOAD_CHUNK = 8 * 1024 * 1024;
+const SAMPLE_INTERVAL_MS = 150;
+const SAMPLE_WINDOW_MS = 1_000;
+const WARMUP_MS = 450;
+
+type SpeedChart = ReturnType<typeof createSpeedChart>;
 
 const withExternal = (
   signal: AbortSignal,
@@ -50,45 +56,48 @@ const announce = (message: string): void => {
 };
 
 let activeRun: AbortController | null = null;
-let activeCharts: ReturnType<typeof createSpeedChart>[] = [];
+let activeChart: SpeedChart | null = null;
 
 export const cancelActiveSpeedtest = (): void => {
   activeRun?.abort();
   activeRun = null;
-  activeCharts.forEach((chart) => chart.destroy());
-  activeCharts = [];
+  activeChart?.destroy();
+  activeChart = null;
 };
 
+const rate = (bytes: number, elapsedMs: number): number =>
+  (bytes * 8) / (1_000 * elapsedMs);
+
 const mbps = (bytes: number, elapsedMs: number): string => {
-  const seconds = elapsedMs / 1000;
-  if (bytes <= 0 || seconds <= 0) return "Failed";
-  return `${((bytes * 8) / 1e6 / seconds).toFixed(2)} Mbps`;
+  if (bytes <= 0 || elapsedMs <= 0) return "Failed";
+  return `${rate(bytes, elapsedMs).toFixed(2)} Mbps`;
 };
 
 const liveSpeed = (
   element: HTMLElement,
   bytes: () => number,
   started: number,
-  chart: ReturnType<typeof createSpeedChart>,
-  chartBytes: () => number = bytes,
+  chart: SpeedChart,
+  phase: SpeedPhase,
 ): number => {
-  let lastAt = started;
+  const samples: { at: number; bytes: number }[] = [];
+  element.textContent = "Warming up...";
   return window.setInterval(() => {
     const now = performance.now();
     const elapsed = now - started;
+    // Base the rate on a full window after the initial browser buffering.
+    if (elapsed < WARMUP_MS) return;
     const total = bytes();
-    const transferred = chartBytes();
-    const windowS = (now - lastAt) / 1000;
-    if (windowS > 0 && elapsed > 0 && transferred > 0) {
-      chart.add(((transferred * 8) / 1e6 / elapsed) * 1000);
+    samples.push({ at: now, bytes: total });
+    while (samples.length > 1 && now - samples[1].at >= SAMPLE_WINDOW_MS) {
+      samples.shift();
     }
-    lastAt = now;
-    if (total === 0) {
-      element.textContent = "Warming up...";
-    } else {
-      element.textContent = mbps(total, elapsed);
-    }
-  }, 150);
+    const baseline = samples[0];
+    if (now - baseline.at < SAMPLE_WINDOW_MS) return;
+    const speed = rate(total - baseline.bytes, now - baseline.at);
+    chart.add(phase, elapsed / 1_000, speed);
+    element.textContent = `${speed.toFixed(2)} Mbps`;
+  }, SAMPLE_INTERVAL_MS);
 };
 
 const probeLatency = async (
@@ -158,7 +167,7 @@ const testPing = async (
 
 const testDownload = async (
   element: HTMLElement,
-  chart: ReturnType<typeof createSpeedChart>,
+  chart: SpeedChart,
   external: AbortSignal,
 ): Promise<void> => {
   element.textContent = "Connecting...";
@@ -173,8 +182,7 @@ const testDownload = async (
   const beginMeasurement = (): void => {
     if (started) return;
     started = performance.now();
-    chart.start();
-    timer = liveSpeed(element, () => totalBytes, started, chart);
+    timer = liveSpeed(element, () => totalBytes, started, chart, "down");
     if (connectTimeout !== undefined) window.clearTimeout(connectTimeout);
     measurementTimeout = window.setTimeout(() => controller.abort(), DOWN_MS);
   };
@@ -237,7 +245,7 @@ const testDownload = async (
 
 const testUpload = async (
   element: HTMLElement,
-  chart: ReturnType<typeof createSpeedChart>,
+  chart: SpeedChart,
   external: AbortSignal,
 ): Promise<void> => {
   element.textContent = "Connecting...";
@@ -253,8 +261,7 @@ const testUpload = async (
   const beginMeasurement = (): void => {
     if (started) return;
     started = performance.now();
-    chart.start();
-    timer = liveSpeed(element, () => totalBytes, started, chart);
+    timer = liveSpeed(element, () => totalBytes, started, chart, "up");
     if (connectTimeout !== undefined) window.clearTimeout(connectTimeout);
     measurementTimeout = window.setTimeout(() => controller.abort(), UP_MS);
   };
@@ -340,40 +347,28 @@ export const initSpeed = (): void => {
   const latency = el("latency");
   const download = el("download-speed");
   const upload = el("upload-speed");
-  const downloadCanvas = el<HTMLCanvasElement>("download-chart");
-  const uploadCanvas = el<HTMLCanvasElement>("upload-chart");
-  if (
-    !button ||
-    !latency ||
-    !download ||
-    !upload ||
-    !downloadCanvas ||
-    !uploadCanvas
-  )
-    return;
+  const canvas = el<HTMLCanvasElement>("speed-chart");
+  if (!button || !latency || !download || !upload || !canvas) return;
   if (button.dataset.bound === "true") return;
   button.dataset.bound = "true";
 
-  const downloadChart = createSpeedChart(
-    downloadCanvas,
-    "down",
-    DOWN_MS / 1000,
-    4,
-  );
-  const uploadChart = createSpeedChart(uploadCanvas, "up", UP_MS / 1000, 3);
-  activeCharts = [downloadChart, uploadChart];
+  const chart = createSpeedChart(canvas, Math.max(DOWN_MS, UP_MS) / 1_000);
+  activeChart = chart;
 
   button.addEventListener("click", async () => {
     if (button.disabled) return;
     button.disabled = true;
+    chart.reset();
+    download.textContent = "Not started";
+    upload.textContent = "Not started";
     const resumeBackground = pauseBackgroundNetworkTasks();
     const run = new AbortController();
     activeRun = run;
     try {
       const reachable = await testPing(latency, run.signal);
       if (!reachable) return;
-      await testDownload(download, downloadChart, run.signal);
-      await testUpload(upload, uploadChart, run.signal);
+      await testDownload(download, chart, run.signal);
+      await testUpload(upload, chart, run.signal);
     } catch (error) {
       if (!isAbort(error)) console.error("Speedtest failed:", error);
     } finally {

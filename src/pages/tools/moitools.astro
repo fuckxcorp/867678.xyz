@@ -213,31 +213,30 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </div>
       </dl>
       <p id="speed-status" class="sr-only" aria-live="polite"></p>
-      <div class="speed-charts">
-        <section class="speed-chart">
-          <div class="speed-chart-heading">
-            <h3>Download speed</h3>
+      <div class="speed-chart">
+        <div class="speed-chart-heading">
+          <div>
+            <h3 class="legend-down">
+              Download <span>(left axis)</span>
+            </h3>
             <output id="download-speed" class="speed-chart-value">
               Not started
             </output>
           </div>
-          <canvas
-            id="download-chart"
-            aria-label="Download speed over time"
-          ></canvas>
-        </section>
-        <section class="speed-chart">
-          <div class="speed-chart-heading">
-            <h3>Upload speed</h3>
+          <div>
+            <h3 class="legend-up">
+              Upload <span>(right axis)</span>
+            </h3>
             <output id="upload-speed" class="speed-chart-value">
               Not started
             </output>
           </div>
-          <canvas
-            id="upload-chart"
-            aria-label="Upload speed over time"
-          ></canvas>
-        </section>
+        </div>
+        <canvas
+          id="speed-chart"
+          role="img"
+          aria-label="Speed over time in Mbps. Download uses the left axis and upload uses the right axis."
+        ></canvas>
       </div>
       <div class="speed-actions">
         <button id="run-speedtest" type="button">
