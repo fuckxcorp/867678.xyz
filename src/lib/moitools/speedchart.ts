@@ -1,4 +1,4 @@
-export type SpeedPhase = "down" | "up";
+type SpeedPhase = "down" | "up";
 
 interface Sample {
   t: number;
@@ -47,20 +47,18 @@ const line = (
 
 export const createSpeedChart = (
   canvas: HTMLCanvasElement,
+  phase: SpeedPhase,
   durationSeconds: number,
 ) => {
-  const series: Record<SpeedPhase, { color: string; samples: Sample[] }> = {
-    down: { color: "--speed-down", samples: [] },
-    up: { color: "--speed-up", samples: [] },
-  };
+  const samples: Sample[] = [];
   const ctx = canvas.getContext("2d");
 
   const draw = (): void => {
     if (!ctx) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const pad = { x: 48, t: 18, b: 24 };
-    if (width <= 2 * pad.x || height <= pad.t + pad.b) return;
+    const pad = { l: 48, r: 14, t: 18, b: 24 };
+    if (width <= pad.l + pad.r || height <= pad.t + pad.b) return;
 
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.floor(width * dpr);
@@ -68,13 +66,15 @@ export const createSpeedChart = (
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const plotW = width - 2 * pad.x;
+    const plotW = width - pad.l - pad.r;
     const plotH = height - pad.t - pad.b;
-    const xOf = (t: number) => pad.x + (t / durationSeconds) * plotW;
+    const firstSampleTime = samples[0]?.t ?? 0;
+    const xMax = Math.max(1, durationSeconds - firstSampleTime);
+    const xOf = (t: number) => pad.l + (t / xMax) * plotW;
     const gridY = (division: number) =>
       pad.t + (1 - division / Y_DIVISIONS) * plotH;
     const left = xOf(0);
-    const right = xOf(durationSeconds);
+    const right = xOf(xMax);
     const bottom = gridY(0);
 
     ctx.font = "11px Segoe UI, Roboto, sans-serif";
@@ -90,8 +90,7 @@ export const createSpeedChart = (
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText("Mbps", width / 2, 0);
-    for (let i = 0; i <= 5; i += 1) {
-      const second = (i * durationSeconds) / 5;
+    for (let second = 0; second <= xMax; second += 2) {
       const x = xOf(second);
       ctx.moveTo(x, pad.t);
       ctx.lineTo(x, bottom);
@@ -99,33 +98,33 @@ export const createSpeedChart = (
     }
     ctx.stroke();
 
+    if (samples.length === 0) return;
+    const step = tickStep(samples);
+    const color = cssVar(
+      canvas,
+      phase === "down" ? "--speed-down" : "--speed-up",
+    );
     ctx.textBaseline = "middle";
-    for (const [phase, { color, samples }] of Object.entries(series)) {
-      if (samples.length === 0) continue;
-      const step = tickStep(samples);
-      const axisColor = cssVar(canvas, color);
-      const isDownload = phase === "down";
-      ctx.textAlign = isDownload ? "right" : "left";
-      ctx.fillStyle = axisColor;
-      for (let i = 0; i <= Y_DIVISIONS; i += 1) {
-        ctx.fillText(
-          String(Number((step * i).toFixed(2))),
-          isDownload ? left - 6 : right + 6,
-          gridY(i),
-        );
-      }
-      ctx.setLineDash(isDownload ? [] : [5, 4]);
-      line(ctx, samples, xOf, (mbps) => gridY(mbps / step), axisColor);
+    ctx.textAlign = "right";
+    for (let i = 0; i <= Y_DIVISIONS; i += 1) {
+      ctx.fillText(String(Number((step * i).toFixed(2))), left - 6, gridY(i));
     }
+    line(
+      ctx,
+      samples,
+      (t) => xOf(t - firstSampleTime),
+      (mbps) => gridY(mbps / step),
+      color,
+    );
   };
 
-  const add = (phase: SpeedPhase, seconds: number, mbps: number): void => {
-    series[phase].samples.push({ t: Math.min(durationSeconds, seconds), mbps });
+  const add = (seconds: number, mbps: number): void => {
+    samples.push({ t: Math.min(durationSeconds, seconds), mbps });
     draw();
   };
 
   const reset = (): void => {
-    for (const { samples } of Object.values(series)) samples.length = 0;
+    samples.length = 0;
     draw();
   };
 

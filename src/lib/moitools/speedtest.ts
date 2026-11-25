@@ -1,6 +1,5 @@
 import { el } from "./dom";
 import { createSpeedChart } from "./speedchart";
-import type { SpeedPhase } from "./speedchart";
 import { fetchWithTimeout, pauseBackgroundNetworkTasks } from "./network";
 
 const LATENCY_TARGETS = [
@@ -56,13 +55,13 @@ const announce = (message: string): void => {
 };
 
 let activeRun: AbortController | null = null;
-let activeChart: SpeedChart | null = null;
+let activeCharts: SpeedChart[] = [];
 
 export const cancelActiveSpeedtest = (): void => {
   activeRun?.abort();
   activeRun = null;
-  activeChart?.destroy();
-  activeChart = null;
+  for (const chart of activeCharts) chart.destroy();
+  activeCharts = [];
 };
 
 const rate = (bytes: number, elapsedMs: number): number =>
@@ -78,7 +77,6 @@ const liveSpeed = (
   bytes: () => number,
   started: number,
   chart: SpeedChart,
-  phase: SpeedPhase,
 ): number => {
   const samples: { at: number; bytes: number }[] = [];
   element.textContent = "Warming up...";
@@ -95,7 +93,7 @@ const liveSpeed = (
     const baseline = samples[0];
     if (now - baseline.at < SAMPLE_WINDOW_MS) return;
     const speed = rate(total - baseline.bytes, now - baseline.at);
-    chart.add(phase, elapsed / 1_000, speed);
+    chart.add(elapsed / 1_000, speed);
     element.textContent = `${speed.toFixed(2)} Mbps`;
   }, SAMPLE_INTERVAL_MS);
 };
@@ -182,7 +180,7 @@ const testDownload = async (
   const beginMeasurement = (): void => {
     if (started) return;
     started = performance.now();
-    timer = liveSpeed(element, () => totalBytes, started, chart, "down");
+    timer = liveSpeed(element, () => totalBytes, started, chart);
     if (connectTimeout !== undefined) window.clearTimeout(connectTimeout);
     measurementTimeout = window.setTimeout(() => controller.abort(), DOWN_MS);
   };
@@ -261,7 +259,7 @@ const testUpload = async (
   const beginMeasurement = (): void => {
     if (started) return;
     started = performance.now();
-    timer = liveSpeed(element, () => totalBytes, started, chart, "up");
+    timer = liveSpeed(element, () => totalBytes, started, chart);
     if (connectTimeout !== undefined) window.clearTimeout(connectTimeout);
     measurementTimeout = window.setTimeout(() => controller.abort(), UP_MS);
   };
@@ -347,18 +345,33 @@ export const initSpeed = (): void => {
   const latency = el("latency");
   const download = el("download-speed");
   const upload = el("upload-speed");
-  const canvas = el<HTMLCanvasElement>("speed-chart");
-  if (!button || !latency || !download || !upload || !canvas) return;
+  const downloadCanvas = el<HTMLCanvasElement>("download-chart");
+  const uploadCanvas = el<HTMLCanvasElement>("upload-chart");
+  if (
+    !button ||
+    !latency ||
+    !download ||
+    !upload ||
+    !downloadCanvas ||
+    !uploadCanvas
+  )
+    return;
   if (button.dataset.bound === "true") return;
   button.dataset.bound = "true";
 
-  const chart = createSpeedChart(canvas, Math.max(DOWN_MS, UP_MS) / 1_000);
-  activeChart = chart;
+  const downloadChart = createSpeedChart(
+    downloadCanvas,
+    "down",
+    DOWN_MS / 1_000,
+  );
+  const uploadChart = createSpeedChart(uploadCanvas, "up", UP_MS / 1_000);
+  activeCharts = [downloadChart, uploadChart];
 
   button.addEventListener("click", async () => {
     if (button.disabled) return;
     button.disabled = true;
-    chart.reset();
+    downloadChart.reset();
+    uploadChart.reset();
     download.textContent = "Not started";
     upload.textContent = "Not started";
     const resumeBackground = pauseBackgroundNetworkTasks();
@@ -367,8 +380,8 @@ export const initSpeed = (): void => {
     try {
       const reachable = await testPing(latency, run.signal);
       if (!reachable) return;
-      await testDownload(download, chart, run.signal);
-      await testUpload(upload, chart, run.signal);
+      await testDownload(download, downloadChart, run.signal);
+      await testUpload(upload, uploadChart, run.signal);
     } catch (error) {
       if (!isAbort(error)) console.error("Speedtest failed:", error);
     } finally {

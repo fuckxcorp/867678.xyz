@@ -213,30 +213,25 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </div>
       </dl>
       <p id="speed-status" class="sr-only" aria-live="polite"></p>
-      <div class="speed-chart">
-        <div class="speed-chart-heading">
-          <div>
-            <h3 class="legend-down">
-              Download <span>(left axis)</span>
-            </h3>
-            <output id="download-speed" class="speed-chart-value">
-              Not started
-            </output>
-          </div>
-          <div>
-            <h3 class="legend-up">
-              Upload <span>(right axis)</span>
-            </h3>
-            <output id="upload-speed" class="speed-chart-value">
-              Not started
-            </output>
-          </div>
-        </div>
-        <canvas
-          id="speed-chart"
-          role="img"
-          aria-label="Speed over time in Mbps. Download uses the left axis and upload uses the right axis."
-        ></canvas>
+      <div class="speed-charts">
+        {["Download", "Upload"].map((label) => {
+          const id = label.toLowerCase();
+          return (
+            <section class="speed-chart">
+              <div class="speed-chart-heading">
+                <h3>{label} speed</h3>
+                <output id={`${id}-speed`} class="speed-chart-value">
+                  Not started
+                </output>
+              </div>
+              <canvas
+                id={`${id}-chart`}
+                role="img"
+                aria-label={`${label} speed over time in Mbps`}
+              />
+            </section>
+          );
+        })}
       </div>
       <div class="speed-actions">
         <button id="run-speedtest" type="button">
