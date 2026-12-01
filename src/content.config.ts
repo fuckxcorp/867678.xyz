@@ -106,11 +106,6 @@ const DOCS: RemoteEntry[] = [
     title: "FuckXter",
     url: "https://raw.githubusercontent.com/fuckxcorp/fuckxter/refs/heads/main/docs/README.md",
   },
-  {
-    id: "mopl",
-    title: "Mo Public License",
-    url: "https://raw.githubusercontent.com/moaeiou/moaeiou/refs/heads/main/LICENSE.md",
-  },
 ];
 
 const mdLoader = (entries: RemoteEntry[]): Loader => ({

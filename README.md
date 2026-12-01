@@ -32,6 +32,6 @@ All commands are run from the root of the project, from a terminal:
 
 ## ⚖️ LICENSE
 
-This website and the MoITools and CyAks projects are licensed under the [MoPL](https://867678.xyz/docs/mopl)
+This website and the MoITools projects are licensed under AGPL-v3-or-later.
 
-Included depends use theme license.
+Included depends use them license.
