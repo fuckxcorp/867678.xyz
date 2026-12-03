@@ -24,6 +24,11 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/main/README.md",
   },
   {
+    id: "cubo",
+    title: "Cubo FC",
+    url: "https://raw.githubusercontent.com/orgmio/cubo/refs/heads/main/README.md",
+  },
+  {
     id: "mcry",
     title: "MCRY",
     url: "https://raw.githubusercontent.com/orgmio/mcry/refs/heads/main/README.md",
