@@ -202,12 +202,20 @@ const testDownload = async (
       );
       if (!response.ok || !response.body) return;
       const reader = response.body.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const received = value?.byteLength ?? 0;
-        if (received > 0) beginMeasurement();
-        totalBytes += received;
+      const cancelReader = (): void => {
+        void reader.cancel().catch(() => {});
+      };
+      signal.addEventListener("abort", cancelReader, { once: true });
+      try {
+        while (!signal.aborted) {
+          const { done, value } = await reader.read();
+          if (done || signal.aborted) break;
+          const received = value?.byteLength ?? 0;
+          if (received > 0) beginMeasurement();
+          totalBytes += received;
+        }
+      } finally {
+        signal.removeEventListener("abort", cancelReader);
       }
     }
   };
