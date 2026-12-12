@@ -54,11 +54,6 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/morouter/luci-app-pm/refs/heads/main/README.md",
   },
   {
-    id: "omio",
-    title: "older mio protocol",
-    url: "https://raw.githubusercontent.com/orgmio/omio/refs/heads/main/README.md",
-  },
-  {
     id: "luci-app-rsop",
     title: "LuCI-APP-Rustdesk for OpenWrt",
     url: "https://raw.githubusercontent.com/morouter/luci-app-rsop/refs/heads/main/README.md",
@@ -74,24 +69,14 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/moaeiou/mineradio/refs/heads/main/README.md",
   },
   {
-    id: "contento24",
-    title: "Contento24",
-    url: "https://raw.githubusercontent.com/contento24/contento24/refs/heads/main/README.md",
-  },
-  {
-    id: "0fi",
+    id: "ft",
     title: "FancyIndex-Theme",
-    url: "https://raw.githubusercontent.com/moaeiou/0Fi/refs/heads/main/README.md",
+    url: "https://raw.githubusercontent.com/moaeiou/ft/refs/heads/main/README.md",
   },
   {
     id: "go-rustdesk-server",
     title: "Go Rustdesk Server",
     url: "https://raw.githubusercontent.com/moaeiou/go-rustdesk-server/refs/heads/main/README.md",
-  },
-  {
-    id: "xavatarwall",
-    title: "X(Twitter) Avatar Wall",
-    url: "https://raw.githubusercontent.com/moaeiou/xavatarwall/refs/heads/main/README.md",
   },
 ];
 

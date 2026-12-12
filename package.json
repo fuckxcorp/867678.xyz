@@ -1,7 +1,7 @@
 {
   "name": "867678.xyz",
   "type": "module",
-  "version": "6.2.6",
+  "version": "6.2.7",
   "engines": {
     "node": ">=24.22.3"
   },
