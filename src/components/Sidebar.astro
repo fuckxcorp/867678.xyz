@@ -14,6 +14,28 @@ const isGroup = (
 
 const sections: { id: string; label: string; links: NavItem[] }[] = [
   {
+    id: "archived",
+    label: "Archived",
+    links: [
+      { href: "/projects/ft", label: "FancyIndex-Theme" },
+      {
+        href: "/projects/go-rustdesk-server",
+        label: "Go Rustdesk Server",
+      },
+      {
+        label: "Archived",
+        children: [
+          { href: "/projects/omio", label: "OLD MIO" },
+          {
+            href: "/projects/openuuyc-linux",
+            label: "OpenUUYC-Linux",
+          },
+          { href: "/projects/mineradio", label: "Mineradio" },
+        ],
+      },
+    ],
+  },
+  {
     id: "web-tools",
     label: "Web Tools",
     links: [{ href: "/tools/moitools", label: "MoITools" }],
@@ -45,16 +67,6 @@ const sections: { id: string; label: string; links: NavItem[] }[] = [
       { href: "/docs/openwrt", label: "OpenWrt" },
       { href: "/docs/mirrors", label: "Mirror" },
       { href: "/docs/fuckxter", label: "FuckXter" },
-      {
-        label: "Archived",
-        children: [
-          { href: "/projects/omio", label: "OLD MIO" },
-          { href: "/projects/openuuyc-linux", label: "OpenUUYC-Linux" },
-          { href: "/projects/ft", label: "FancyIndex-Theme" },
-          { href: "/projects/mineradio", label: "Mineradio" },
-          { href: "/projects/go-rustdesk-server", label: "Go Rustdesk Server" },
-        ],
-      },
     ],
   },
 ];

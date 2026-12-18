@@ -20,8 +20,13 @@ const HOME: RemoteEntry[] = [
 const PROJECTS: RemoteEntry[] = [
   {
     id: "mio",
-    title: "mio protocol",
+    title: "The MIO Protocol",
     url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/main/README.md",
+  },
+  {
+    id: "omio",
+    title: "Older MIO",
+    url: "https://raw.githubusercontent.com/orgmio/omio/refs/heads/main/README.md",
   },
   {
     id: "cubo",
@@ -59,16 +64,6 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/morouter/luci-app-rsop/refs/heads/main/README.md",
   },
   {
-    id: "openuuyc-linux",
-    title: "OpenUUYC-Linux",
-    url: "https://raw.githubusercontent.com/moaeiou/openuuyc-linux/refs/heads/main/README.md",
-  },
-  {
-    id: "mineradio",
-    title: "Mineradio",
-    url: "https://raw.githubusercontent.com/moaeiou/mineradio/refs/heads/main/README.md",
-  },
-  {
     id: "ft",
     title: "FancyIndex-Theme",
     url: "https://raw.githubusercontent.com/moaeiou/ft/refs/heads/main/README.md",
@@ -77,6 +72,16 @@ const PROJECTS: RemoteEntry[] = [
     id: "go-rustdesk-server",
     title: "Go Rustdesk Server",
     url: "https://raw.githubusercontent.com/moaeiou/go-rustdesk-server/refs/heads/main/README.md",
+  },
+  {
+    id: "openuuyc-linux",
+    title: "OpenUUYC-Linux",
+    url: "https://raw.githubusercontent.com/moaeiou/openuuyc-linux/refs/heads/main/README.md",
+  },
+  {
+    id: "mineradio",
+    title: "Mineradio",
+    url: "https://raw.githubusercontent.com/moaeiou/mineradio/refs/heads/main/README.md",
   },
 ];
 

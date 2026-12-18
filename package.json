@@ -1,7 +1,7 @@
 {
   "name": "867678.xyz",
   "type": "module",
-  "version": "6.2.8",
+  "version": "6.2.9",
   "engines": {
     "node": ">=24.22.3"
   },
@@ -23,7 +23,7 @@
     "@astrojs/check": "^0.9.12",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
-    "wrangler": "~4.174.0"
+    "wrangler": "~4.175.0"
   },
   "packageManager": "pnpm@12.29.0"
 }
