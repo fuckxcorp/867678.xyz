@@ -21,7 +21,7 @@ const PROJECTS: RemoteEntry[] = [
   {
     id: "mio",
     title: "The MIO Protocol",
-    url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/nightly/README.md",
+    url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/main/README.md",
   },
   {
     id: "omio",
