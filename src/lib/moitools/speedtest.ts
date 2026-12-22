@@ -17,9 +17,10 @@ const LATENCY_TARGETS = [
 
 const DOWNLOAD_SOURCES = [
   "https://speed.cloudflare.com/__down?bytes=9999999",
+  "https://web1.cachefly.net/speedtest/downloading",
   "https://la.867678.xyz/speedtest",
   "https://au.867678.xyz/speedtest",
-  "https://hk.867678.xyz/speedtest",
+  "https://hk.867678.xyz/openlist/openlist-linux-arm64",
 ];
 
 const UPLOAD_URL = "https://speed.cloudflare.com/__up";
