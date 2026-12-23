@@ -21,6 +21,7 @@ const DOWNLOAD_SOURCES = [
   "https://la.867678.xyz/speedtest",
   "https://au.867678.xyz/speedtest",
   "https://hk.867678.xyz/openlist/openlist-linux-arm64",
+  "https://sg.867678.xyz/openlist/openlist-linux-arm64",
 ];
 
 const UPLOAD_URL = "https://speed.cloudflare.com/__up";

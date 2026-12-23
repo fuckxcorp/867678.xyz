@@ -1,9 +1,9 @@
 {
   "name": "867678.xyz",
   "type": "module",
-  "version": "6.3.2",
+  "version": "6.3.3",
   "engines": {
-    "node": ">=24.22.3"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "dev": "astro dev",
@@ -14,7 +14,7 @@
     "check": "astro check && prettier . --check"
   },
   "dependencies": {
-    "astro": "7.5.2",
+    "astro": "7.5.3",
     "github-markdown-css": "^5.9.0",
     "http-cache-semantics": "4.3.0",
     "modern-normalize": "^3.0.1"
@@ -23,7 +23,7 @@
     "@astrojs/check": "^0.9.12",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
-    "wrangler": "~4.176.0"
+    "wrangler": "~4.176.2"
   },
   "packageManager": "pnpm@12.30.1"
 }
