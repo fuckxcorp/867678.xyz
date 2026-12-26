@@ -24,11 +24,6 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/main/README.md",
   },
   {
-    id: "omio",
-    title: "Older MIO",
-    url: "https://raw.githubusercontent.com/orgmio/omio/refs/heads/main/README.md",
-  },
-  {
     id: "cubo",
     title: "Cubo FC",
     url: "https://raw.githubusercontent.com/orgmio/libcubo/refs/heads/main/README.md",
@@ -59,11 +54,6 @@ const PROJECTS: RemoteEntry[] = [
     url: "https://raw.githubusercontent.com/morouter/luci-app-pm/refs/heads/main/README.md",
   },
   {
-    id: "luci-app-rsop",
-    title: "LuCI-APP-Rustdesk for OpenWrt",
-    url: "https://raw.githubusercontent.com/morouter/luci-app-rsop/refs/heads/main/README.md",
-  },
-  {
     id: "ft",
     title: "FancyIndex-Theme",
     url: "https://raw.githubusercontent.com/moaeiou/ft/refs/heads/main/README.md",
@@ -72,34 +62,6 @@ const PROJECTS: RemoteEntry[] = [
     id: "go-rustdesk-server",
     title: "Go Rustdesk Server",
     url: "https://raw.githubusercontent.com/moaeiou/go-rustdesk-server/refs/heads/main/README.md",
-  },
-  {
-    id: "openuuyc-linux",
-    title: "OpenUUYC-Linux",
-    url: "https://raw.githubusercontent.com/moaeiou/openuuyc-linux/refs/heads/main/README.md",
-  },
-  {
-    id: "mineradio",
-    title: "Mineradio",
-    url: "https://raw.githubusercontent.com/moaeiou/mineradio/refs/heads/main/README.md",
-  },
-];
-
-const DOCS: RemoteEntry[] = [
-  {
-    id: "mirrors",
-    title: "Resources mirrors",
-    url: "https://raw.githubusercontent.com/moaeiou/moaeiou/refs/heads/main/docs/mirrors.md",
-  },
-  {
-    id: "openwrt",
-    title: "Anything about OpenWrt",
-    url: "https://raw.githubusercontent.com/moaeiou/moaeiou/refs/heads/main/docs/openwrt.md",
-  },
-  {
-    id: "fuckxter",
-    title: "FuckXter",
-    url: "https://raw.githubusercontent.com/fuckxcorp/fuckxter/refs/heads/main/docs/README.md",
   },
 ];
 
@@ -127,16 +89,12 @@ const mdLoader = (entries: RemoteEntry[]): Loader => ({
 const entrySchema = z.object({ title: z.string() });
 
 export const collections = {
-  docs: defineCollection({
-    loader: mdLoader(DOCS),
+  home: defineCollection({
+    loader: mdLoader(HOME),
     schema: entrySchema,
   }),
   projects: defineCollection({
     loader: mdLoader(PROJECTS),
-    schema: entrySchema,
-  }),
-  home: defineCollection({
-    loader: mdLoader(HOME),
     schema: entrySchema,
   }),
 };
