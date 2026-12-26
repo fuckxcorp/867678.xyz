@@ -183,6 +183,10 @@
     transform 150ms ease;
 }
 
+.feature-card[hidden] {
+  display: none;
+}
+
 .feature-card:hover {
   border-color: var(--color-accent-border);
   box-shadow: var(--shadow-md);
