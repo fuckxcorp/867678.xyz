@@ -51,7 +51,6 @@ const lookup = async (
 };
 
 const detectResolvers = async (signal: AbortSignal): Promise<string[]> => {
-  // IPLeak uses a 40-character session and a fresh hostname for each probe.
   const session = Array.from(
     crypto.getRandomValues(new Uint8Array(20)),
     (byte) => byte.toString(16).padStart(2, "0"),
@@ -109,7 +108,7 @@ const resolverItem = (view: ResolverView): HTMLLIElement => {
 
   const meta = document.createElement("span");
   meta.className = "dns-resolver-meta";
-  meta.textContent = `Provider:${view.asn}`;
+  meta.textContent = `运营商：${view.asn}`;
 
   item.append(country, ip, meta);
   return item;
@@ -124,21 +123,21 @@ const enrich = async (
   return {
     ip,
     flag: flagOf(code),
-    country: info.country || code || "Unknown",
+    country: info.country || code || "未知地区",
     asn:
       [info.asn, info.as_name || info.asname].filter(Boolean).join(" ") ||
-      "Unknown",
+      "未知",
   };
 };
 
 const run = async (signal: AbortSignal): Promise<void> => {
   setState("wait");
-  setList([emptyItem("Testing...")]);
+  setList([emptyItem("正在探测 DNS 出口…")]);
 
   try {
     const resolvers = await detectResolvers(signal);
     if (resolvers.length === 0) {
-      setList([emptyItem("No resolvers reported")]);
+      setList([emptyItem("未检测到 DNS 递归服务器")]);
       setState("fail");
       return;
     }
@@ -149,7 +148,7 @@ const run = async (signal: AbortSignal): Promise<void> => {
     setState("ok");
   } catch (error) {
     if (signal.aborted) throw error;
-    setList([emptyItem("DNS test service unavailable")]);
+    setList([emptyItem("DNS 探测服务暂不可用")]);
     setState("fail");
   }
 };

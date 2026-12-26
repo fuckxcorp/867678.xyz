@@ -3,24 +3,39 @@ import "modern-normalize/modern-normalize.css";
 import "../styles/global.css";
 import "../styles/pages.css";
 import Sidebar from "../components/Sidebar.astro";
+import CommandPalette from "../components/CommandPalette.astro";
 import ThemeScript from "../components/ThemeScript.astro";
 import { ClientRouter } from "astro:transitions";
 import { buildTime, version } from "../lib/version";
+import { SITE_META } from "../data/url";
 
 interface Props {
   title?: string;
+  description?: string;
 }
 
-const { title = "Home" } = Astro.props;
+const { title = "首页", description = SITE_META.description } = Astro.props;
+const fullTitle =
+  title === SITE_META.titleSuffix
+    ? title
+    : `${title} · ${SITE_META.titleSuffix}`;
+const canonicalUrl = Astro.site
+  ? new URL(Astro.url.pathname, Astro.site).href
+  : undefined;
 ---
 
-<html lang="en" data-theme="light" transition:animate="none">
+<html lang="zh-CN" data-theme="light" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
-    <title>{title} | MoAEIOU</title>
+    <title>{fullTitle}</title>
     <ClientRouter />
     <ThemeScript pageEnter />
     <script is:inline define:vars={{ version, buildTime }}>
@@ -30,21 +45,23 @@ const { title = "Home" } = Astro.props;
   <body>
     <div class="site-shell">
       <Sidebar />
-      <main class="pages-wrapper">
-        <section class="page-entry">
+      <main class="pages-wrapper" id="main-content">
+        <div class="page-entry">
           <div class="content-viewport">
             <slot />
           </div>
-        </section>
+        </div>
       </main>
     </div>
+    <CommandPalette />
     <script>
       const copyIcon =
-        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>';
+        '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>';
       const doneIcon =
-        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+        '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
 
-      const mountCopyButtons = () => {
+      const enhanceMarkdown = () => {
+        // 1. Mount visible, intuitive code copy buttons
         for (const pre of document.querySelectorAll<HTMLPreElement>(
           "pre.astro-code",
         )) {
@@ -52,7 +69,9 @@ const { title = "Home" } = Astro.props;
           const button = document.createElement("button");
           button.className = "code-copy";
           button.type = "button";
-          button.setAttribute("aria-label", "Copy code");
+          button.setAttribute("aria-label", "复制代码");
+          button.innerHTML = `${copyIcon}<span>复制</span>`;
+          let timer: number | undefined;
           button.addEventListener("click", async () => {
             const code = pre.querySelector("code");
             const text = code?.innerText ?? pre.innerText ?? "";
@@ -61,19 +80,32 @@ const { title = "Home" } = Astro.props;
             } catch {
               return;
             }
-            button.setAttribute("aria-label", "Copied");
-            button.innerHTML = doneIcon;
-            setTimeout(() => {
-              button.setAttribute("aria-label", "Copy code");
-              button.innerHTML = copyIcon;
-            }, 1500);
+            if (timer !== undefined) window.clearTimeout(timer);
+            button.dataset.copied = "true";
+            button.setAttribute("aria-label", "已复制");
+            button.innerHTML = `${doneIcon}<span>已复制</span>`;
+            timer = window.setTimeout(() => {
+              delete button.dataset.copied;
+              button.setAttribute("aria-label", "复制代码");
+              button.innerHTML = `${copyIcon}<span>复制</span>`;
+            }, 1600);
           });
-          button.innerHTML = copyIcon;
-          pre.appendChild(button);
+          pre.prepend(button);
+        }
+
+        // 2. Wrap wide markdown tables in scrollable containers so mobile never clips
+        for (const table of document.querySelectorAll<HTMLTableElement>(
+          ".markdown-body table",
+        )) {
+          if (table.parentElement?.classList.contains("table-scroll")) continue;
+          const wrapper = document.createElement("div");
+          wrapper.className = "table-scroll";
+          table.parentNode?.insertBefore(wrapper, table);
+          wrapper.appendChild(table);
         }
       };
 
-      document.addEventListener("astro:page-load", mountCopyButtons);
+      document.addEventListener("astro:page-load", enhanceMarkdown);
     </script>
   </body>
 </html>

@@ -56,13 +56,13 @@ const probeProtocol = async (url: string): Promise<string> => {
 };
 
 const labelOf = (protocol: string): string => {
-  if (isH3(protocol)) return "Supported (HTTP/3)";
-  if (protocol) return `Not negotiated (${protocol})`;
-  return "Not exposed";
+  if (isH3(protocol)) return "已支持 (HTTP/3)";
+  if (protocol) return `未协商 (${protocol})`;
+  return "浏览器未暴露";
 };
 
 const testH3 = async (): Promise<void> => {
-  setText("h3", "Testing...");
+  setText("h3", "检测中…");
 
   try {
     const fromPage = pageProtocol();
@@ -76,7 +76,7 @@ const testH3 = async (): Promise<void> => {
     );
     setText("h3", labelOf(fromProbe));
   } catch {
-    setText("h3", "Test failed");
+    setText("h3", "检测失败");
   }
 };
 
@@ -85,7 +85,7 @@ export const initInfo = (): void => {
   setText("language", navigator.language);
   setText(
     "timezone",
-    Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown",
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "未知",
   );
   void testH3();
 };

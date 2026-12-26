@@ -1,12 +1,28 @@
 ---
-import MarkdownPage from "../components/MarkdownPage.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Tables from "../components/Tables.astro";
+import "github-markdown-css/github-markdown-light.css";
 import { getEntry, render } from "astro:content";
+import { SITE_META } from "../data/url";
 
 const home = await getEntry("home", "home");
 if (!home) throw new Error("home entry not found");
 const { Content, headings } = await render(home);
+const hasToc = headings.length > 1;
 ---
 
-<MarkdownPage title="Home" headings={headings}>
-  <Content />
-</MarkdownPage>
+<BaseLayout title="首页" description={SITE_META.description}>
+  <div class:list={["page-layout", { "has-toc": hasToc }]}>
+    <div class="article-column">
+      {hasToc && <Tables headings={headings} variant="mobile" />}
+
+      <section class="hero-card hero-readme" aria-label="个人简介">
+        <article class="markdown-body hero-readme-body">
+          <Content />
+        </article>
+      </section>
+    </div>
+
+    {hasToc && <Tables headings={headings} variant="desktop" />}
+  </div>
+</BaseLayout>

@@ -1,0 +1,346 @@
+---
+import { SEARCH_ITEMS } from "../data/url";
+---
+
+<div
+  class="cmd-overlay"
+  id="cmd-palette"
+  role="dialog"
+  aria-modal="true"
+  aria-label="快速跳转与搜索"
+  hidden
+  transition:persist="cmd-palette"
+>
+  <div class="cmd-backdrop" data-cmd-close></div>
+  <div class="cmd-dialog">
+    <div class="cmd-input-row">
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <input
+        id="cmd-input"
+        class="cmd-input"
+        type="search"
+        placeholder="搜索项目或工具… (输入关键词如 openwrt / mio / 测速)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        type="button"
+        class="cmd-esc"
+        data-cmd-close
+        aria-label="关闭搜索"
+      >
+        ESC
+      </button>
+    </div>
+
+    <ul class="cmd-list" id="cmd-list" role="listbox">
+      {SEARCH_ITEMS.map((item, idx) => (
+        <li
+          class="cmd-item"
+          role="option"
+          aria-selected={idx === 0 ? "true" : "false"}
+          data-href={item.href}
+          data-keywords={item.keywords}
+        >
+          <a class="cmd-link" href={item.href}>
+            <div class="cmd-item-main">
+              <span class="cmd-item-title">{item.label}</span>
+              <span class="cmd-item-group">{item.group}</span>
+            </div>
+            {item.description && (
+              <p class="cmd-item-desc">{item.description}</p>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <p class="cmd-empty" id="cmd-empty" hidden>
+      未找到匹配页面，试试其他关键词。
+    </p>
+
+    <div class="cmd-footer">
+      <span>
+        <kbd>↑</kbd>
+        <kbd>↓</kbd> 选择
+      </span>
+      <span>
+        <kbd>Enter</kbd> 打开
+      </span>
+      <span>
+        <kbd>Esc</kbd> 关闭
+      </span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cmd-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: start center;
+    padding: min(12vh, 96px) 16px 24px;
+    box-sizing: border-box;
+  }
+
+  .cmd-overlay[hidden] {
+    display: none;
+  }
+
+  .cmd-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--color-backdrop);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .cmd-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(580px, 100%);
+    max-height: min(72vh, 520px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg-raised);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .cmd-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-border-soft);
+    color: var(--color-text-muted);
+  }
+
+  .cmd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-strong);
+    font: inherit;
+    font-size: 0.94rem;
+    outline: none;
+  }
+
+  .cmd-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .cmd-esc {
+    padding: 3px 7px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+
+  .cmd-list {
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    overflow-y: auto;
+    display: grid;
+    gap: 3px;
+  }
+
+  .cmd-item[hidden] {
+    display: none;
+  }
+
+  .cmd-link {
+    display: block;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 120ms ease;
+  }
+
+  .cmd-item[aria-selected="true"] .cmd-link,
+  .cmd-link:hover {
+    background: var(--color-accent-soft);
+  }
+
+  .cmd-item-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .cmd-item-title {
+    color: var(--color-text-strong);
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+
+  .cmd-item[aria-selected="true"] .cmd-item-title {
+    color: var(--color-accent);
+  }
+
+  .cmd-item-group {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    flex-shrink: 0;
+  }
+
+  .cmd-item-desc {
+    margin: 3px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .cmd-empty {
+    margin: 0;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+  }
+
+  .cmd-footer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--color-border-soft);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+  }
+
+  .cmd-footer kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    margin-right: 3px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    font-size: 0.68rem;
+  }
+</style>
+
+<script>
+  const overlay = document.getElementById("cmd-palette");
+  const input = document.getElementById("cmd-input") as HTMLInputElement | null;
+  const list = document.getElementById("cmd-list");
+  const empty = document.getElementById("cmd-empty");
+
+  if (overlay && input && list && empty && !overlay.dataset.bound) {
+    overlay.dataset.bound = "true";
+    const items = Array.from(list.querySelectorAll<HTMLLIElement>(".cmd-item"));
+    let activeIndex = 0;
+
+    const visibleItems = () => items.filter((item) => !item.hidden);
+
+    const setActive = (index: number) => {
+      const visible = visibleItems();
+      if (!visible.length) return;
+      activeIndex = (index + visible.length) % visible.length;
+      visible.forEach((item, i) => {
+        item.setAttribute("aria-selected", String(i === activeIndex));
+      });
+      visible[activeIndex]?.scrollIntoView({ block: "nearest" });
+    };
+
+    const filter = (raw: string) => {
+      const q = raw.trim().toLowerCase();
+      const terms = q ? q.split(/\s+/) : [];
+      let shown = 0;
+      for (const item of items) {
+        const hay = item.dataset.keywords ?? "";
+        const match = terms.every((t) => hay.includes(t));
+        item.hidden = !match;
+        item.setAttribute("aria-selected", "false");
+        if (match) shown += 1;
+      }
+      empty.hidden = shown > 0;
+      activeIndex = 0;
+      setActive(0);
+    };
+
+    const open = () => {
+      document.documentElement.classList.remove("nav-open");
+      overlay.hidden = false;
+      input.value = "";
+      filter("");
+      requestAnimationFrame(() => input.focus());
+    };
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-open-search]")) {
+        open();
+      } else if (target?.closest("[data-cmd-close]")) {
+        close();
+      } else if (target?.closest(".cmd-link")) {
+        close();
+      }
+    });
+
+    input.addEventListener("input", () => filter(input.value));
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setActive(activeIndex + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setActive(activeIndex - 1);
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        const current = visibleItems()[activeIndex];
+        const link = current?.querySelector<HTMLAnchorElement>("a");
+        if (link) {
+          close();
+          link.click();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (overlay.hidden) open();
+        else close();
+      } else if (event.key === "Escape" && !overlay.hidden) {
+        close();
+      }
+    });
+
+    document.addEventListener("astro:after-swap", close);
+  }
+</script>

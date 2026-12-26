@@ -1,15 +1,24 @@
 const sidebar = document.querySelector<HTMLElement>(".sidebar");
 const trigger = document.querySelector<HTMLButtonElement>(".nav-trigger");
 const closeButtons = document.querySelectorAll<HTMLElement>("[data-nav-close]");
-const themeToggle = document.querySelector<HTMLButtonElement>(
-  "[data-theme-toggle]",
-);
-const mobileNav = matchMedia("(max-width: 640px)");
+const themeCycleButtons =
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-cycle]");
+const themeSetButtons =
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-set]");
+const mobileNav = matchMedia("(max-width: 900px)");
 
-const isNavActive = (href: string, pathname: string) =>
-  href === "/" ? pathname === href : pathname.startsWith(href);
+const normalizePath = (p: string): string =>
+  p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p;
 
-const syncActive = () => {
+const isNavActive = (href: string, pathname: string): boolean => {
+  const target = normalizePath(href);
+  const current = normalizePath(pathname);
+  if (target === "/") return current === "/";
+  if (target === "/projects") return current === "/projects";
+  return current === target || current.startsWith(`${target}/`);
+};
+
+const syncActive = (): void => {
   const pathname = location.pathname;
   sidebar?.querySelectorAll<HTMLAnchorElement>("a.nav-item").forEach((link) => {
     const href = link.getAttribute("href") ?? "";
@@ -18,11 +27,26 @@ const syncActive = () => {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  sidebar
-    ?.querySelectorAll<HTMLDetailsElement>("details.nav-group")
-    .forEach((group) => {
-      if (group.querySelector("a.nav-item.active")) group.open = true;
-    });
+};
+
+const syncThemeButtons = (): void => {
+  const mode = document.documentElement.dataset.themeMode ?? "auto";
+  themeSetButtons.forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.themeSet === mode),
+    );
+  });
+};
+
+const setTheme = (mode: "auto" | "light" | "dark"): void => {
+  document.documentElement.dataset.themeMode = mode;
+  localStorage.setItem("theme", mode);
+  const dark =
+    mode === "dark" ||
+    (mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  syncThemeButtons();
 };
 
 const syncNavState = (): void => {
@@ -47,7 +71,7 @@ const setOpen = (open: boolean): void => {
     mobileNav.matches && open,
   );
   syncNavState();
-  if (open) sidebar?.querySelector<HTMLElement>("a, button")?.focus();
+  if (open) sidebar?.querySelector<HTMLElement>("button, a")?.focus();
   else if (wasOpen) trigger?.focus();
 };
 
@@ -55,11 +79,13 @@ trigger?.addEventListener("click", () => setOpen(true));
 closeButtons.forEach((button) =>
   button.addEventListener("click", () => setOpen(false)),
 );
+
 sidebar?.querySelectorAll("a").forEach((link) =>
   link.addEventListener("click", () => {
-    if (matchMedia("(max-width: 640px)").matches) setOpen(false);
+    if (mobileNav.matches) setOpen(false);
   }),
 );
+
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "Escape" &&
@@ -75,9 +101,10 @@ document.addEventListener("keydown", (event) => {
     !sidebar
   )
     return;
+
   const focusable = Array.from(
     sidebar.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
     ),
   ).filter((element) => element.getClientRects().length > 0);
   if (!focusable.length) return;
@@ -95,21 +122,29 @@ document.addEventListener("keydown", (event) => {
 mobileNav.addEventListener("change", syncNavState);
 
 const themeModes = ["auto", "light", "dark"] as const;
-themeToggle?.addEventListener("click", () => {
-  const current = (document.documentElement.dataset.themeMode ??
-    "auto") as (typeof themeModes)[number];
-  const next =
-    themeModes[(themeModes.indexOf(current) + 1) % themeModes.length];
-  document.documentElement.dataset.themeMode = next;
-  localStorage.setItem("theme", next);
-  const dark =
-    next === "dark" ||
-    (next === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+themeCycleButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const current = (document.documentElement.dataset.themeMode ??
+      "auto") as (typeof themeModes)[number];
+    const next =
+      themeModes[(themeModes.indexOf(current) + 1) % themeModes.length];
+    setTheme(next);
+  });
+});
+
+themeSetButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.themeSet as "auto" | "light" | "dark" | undefined;
+    if (mode) setTheme(mode);
+  });
 });
 
 document.addEventListener("astro:page-load", () => {
   syncActive();
   syncNavState();
+  syncThemeButtons();
 });
+
+syncActive();
 syncNavState();
+syncThemeButtons();

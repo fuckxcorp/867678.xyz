@@ -1,32 +1,38 @@
 .page-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem;
+  grid-template-columns: minmax(0, var(--prose-max));
+  gap: clamp(1.25rem, 2.5vw, 2.5rem);
   align-items: start;
+  justify-content: center;
 }
 
 .page-layout.has-toc {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
+  grid-template-columns: minmax(0, var(--prose-max)) 200px;
+}
+
+.article-column {
+  min-width: 0;
+  width: 100%;
 }
 
 .toc {
   position: sticky;
-  top: 2rem;
+  top: 32px;
   box-sizing: border-box;
-  height: calc(100dvh - 4rem);
-  max-height: calc(100dvh - 4rem);
+  max-height: calc(100dvh - 64px);
   overflow-y: auto;
-  padding-left: 1rem;
-  border-left: 1px solid var(--color-border);
-  font-size: 0.82rem;
+  padding-left: 14px;
+  border-left: 1px solid var(--color-border-soft);
+  font-size: 0.8rem;
+  scrollbar-width: thin;
 }
 
 .toc-title {
-  margin: 0 0 0.6rem;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
+  margin: 0 0 10px;
+  color: var(--color-text-strong);
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .toc-list {
@@ -38,16 +44,17 @@
 }
 
 .toc-item a {
+  position: relative;
   display: block;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: 6px;
   color: var(--color-text-muted);
   text-decoration: none;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+  line-height: 1.45;
+  overflow-wrap: break-word;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .toc-item a:hover {
@@ -57,31 +64,72 @@
 
 .toc-item a.active {
   color: var(--color-accent);
-  font-weight: 600;
+  background: var(--color-accent-soft);
+  font-weight: 620;
 }
 
 .toc-depth-3 a {
-  padding-left: 20px;
+  padding-left: 18px;
 }
 
 .toc-depth-4 a {
-  padding-left: 32px;
+  padding-left: 28px;
 }
 
-.markdown-body h1,
-.markdown-body h2,
-.markdown-body h3,
-.markdown-body h4 {
-  scroll-margin-top: 1.5rem;
+/* Collapsible Mobile/Tablet TOC */
+.toc-mobile {
+  display: none;
+  margin-bottom: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  overflow: hidden;
 }
 
-@container page (max-width: 900px) {
+.toc-mobile-summary {
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--color-text-strong);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.toc-mobile-summary::-webkit-details-marker,
+.toc-mobile-summary::marker {
+  display: none;
+  content: "";
+}
+
+.toc-mobile-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-subtle);
+}
+
+.toc-mobile-list {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+@media (max-width: 960px) {
   .page-layout.has-toc {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--prose-max));
   }
 
   .toc {
     display: none;
+  }
+
+  .toc-mobile {
+    display: block;
   }
 }
 

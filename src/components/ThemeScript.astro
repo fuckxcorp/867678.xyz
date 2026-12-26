@@ -19,21 +19,20 @@ const { pageEnter = false } = Astro.props;
       document.documentElement.dataset.themeMode = mode;
       document.documentElement.dataset.theme = dark ? "dark" : "light";
     };
+
     const playPageEnter = () => {
       if (!pageEnter) return;
-      const wrapper = document.querySelector(".pages-wrapper");
       const entry = document.querySelector(".page-entry");
-      wrapper?.scrollTo(0, 0);
       if (!entry || typeof entry.animate !== "function") return;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       entry.animate(
         [
-          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 0.4, transform: "translateY(6px)" },
           { opacity: 1, transform: "none" },
         ],
         {
-          duration: 300,
-          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          duration: 220,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "both",
         },
       );

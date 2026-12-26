@@ -2,7 +2,6 @@ const REQUEST_TIMEOUT_MS = 5_000;
 
 type NetworkTask = (signal: AbortSignal) => Promise<void>;
 
-let backgroundQueue = Promise.resolve();
 let speedtestActive = false;
 let resumeBackground = Promise.resolve();
 let releaseBackground = (): void => {};
@@ -39,9 +38,9 @@ export const fetchWithTimeout = async (
   }
 };
 
-export const enqueueBackgroundNetworkTask = (task: NetworkTask): void => {
+export const runBackgroundNetworkTask = (task: NetworkTask): void => {
   const generation = backgroundGeneration;
-  const run = async (): Promise<void> => {
+  void (async (): Promise<void> => {
     while (true) {
       if (generation !== backgroundGeneration) return;
       await waitForBackgroundWindow();
@@ -52,15 +51,16 @@ export const enqueueBackgroundNetworkTask = (task: NetworkTask): void => {
         await task(controller.signal);
         return;
       } catch (error) {
-        if (!controller.signal.aborted) throw error;
+        if (!controller.signal.aborted) {
+          console.error("Background network task failed:", error);
+          return;
+        }
         if (generation !== backgroundGeneration) return;
       } finally {
         activeBackground.delete(controller);
       }
     }
-  };
-
-  backgroundQueue = backgroundQueue.then(run, run);
+  })();
 };
 
 export const cancelBackgroundNetworkTasks = (): void => {

@@ -5,12 +5,11 @@ let stop: (() => void) | undefined;
 const initTables = (): void => {
   stop?.();
 
-  const links = Array.from(
-    document.querySelectorAll<HTMLAnchorElement>(".toc-item a"),
-  );
-  const scroller = document.querySelector<HTMLElement>(".pages-wrapper");
   const toc = document.querySelector<HTMLElement>(".toc");
-  if (!links.length || !scroller) return;
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>(".toc .toc-item a"),
+  );
+  if (!links.length) return;
 
   const headings = links.flatMap((link) => {
     const id = link.getAttribute("href")?.slice(1);
@@ -19,7 +18,13 @@ const initTables = (): void => {
   });
   if (!headings.length) return;
 
+  let activeId = "";
+  let rafId = 0;
+
   const setActive = (id: string): void => {
+    if (id === activeId) return;
+    activeId = id;
+
     links.forEach((link) => {
       const on = link.getAttribute("href") === `#${id}`;
       link.classList.toggle("active", on);
@@ -41,19 +46,21 @@ const initTables = (): void => {
   };
 
   const sync = (): void => {
-    if (scroller.scrollTop <= 8) {
+    rafId = 0;
+    if (window.scrollY <= 16) {
       setActive(headings[0].id);
       return;
     }
 
     const atBottom =
-      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 24;
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 24;
     if (atBottom) {
       setActive(headings[headings.length - 1].id);
       return;
     }
 
-    const marker = scroller.getBoundingClientRect().top + 96;
+    const marker = 110;
     let current = headings[0];
     for (const heading of headings) {
       if (heading.getBoundingClientRect().top <= marker) current = heading;
@@ -62,13 +69,29 @@ const initTables = (): void => {
     setActive(current.id);
   };
 
-  scroller.addEventListener("scroll", sync, { passive: true });
-  window.addEventListener("resize", sync);
+  const scheduleSync = (): void => {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(sync);
+  };
+
+  // Close mobile TOC after tapping a link
+  const mobileToc = document.querySelector<HTMLDetailsElement>(".toc-mobile");
+  const onMobileClick = (e: Event) => {
+    if ((e.target as HTMLElement | null)?.closest("a") && mobileToc) {
+      mobileToc.open = false;
+    }
+  };
+  mobileToc?.addEventListener("click", onMobileClick);
+
+  window.addEventListener("scroll", scheduleSync, { passive: true });
+  window.addEventListener("resize", scheduleSync, { passive: true });
   sync();
 
   stop = () => {
-    scroller.removeEventListener("scroll", sync);
-    window.removeEventListener("resize", sync);
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener("scroll", scheduleSync);
+    window.removeEventListener("resize", scheduleSync);
+    mobileToc?.removeEventListener("click", onMobileClick);
   };
 };
 

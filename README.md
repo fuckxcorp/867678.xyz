@@ -4,11 +4,9 @@ Source code of 867678.xyz, MoITools.
 
 ## 🚀 How to init
 
-Example using ArchLinux
+Make sure your pnpm and nodejs is ready.
 
 ```bash
-sudo pacman -Syyuu --needed corepack nodejs
-corepack use pnpm@latest
 git clone git@github.com:moaeiou/867678.xyz.git
 # or try https://github.com/moaeiou/867678.xyz.git
 cd 867678.xyz
@@ -32,6 +30,6 @@ All commands are run from the root of the project, from a terminal:
 
 ## ⚖️ LICENSE
 
-This website and the MoITools projects are licensed under AGPL-v3-or-later.
+This website was licensed under AGPL-v3-or-later.
 
-Included depends use them license.
+Included depends use them self license.

@@ -7,9 +7,9 @@ const STUN_SERVERS = [
     url: "stun:stun.miwifi.com:3478",
   },
   {
-    id: "tencent",
-    host: "stun.qq.com",
-    url: "stun:stun.qq.com:3478",
+    id: "bilibili",
+    host: "39.107.142.158",
+    url: "stun:39.107.142.158:3478",
   },
   {
     id: "cloudflare",
@@ -33,6 +33,9 @@ interface ProbeResult {
   srflx: string[];
 }
 
+const HARD_TIMEOUT_MS = 4_000;
+const SRFLX_SETTLE_MS = 700;
+
 const CANDIDATE =
   /(?:^|\s)candidate:\S+\s+\d+\s+\S+\s+\d+\s+(\S+)\s+\d+\s+typ\s+(\w+)/i;
 
@@ -50,8 +53,6 @@ const parseCandidate = (
 
 const unique = (values: Iterable<string>): string[] => [...new Set(values)];
 
-const formatIps = (ips: string[]): string[] => [...ips];
-
 const fail = (status: string): ProbeResult => ({
   status,
   state: "fail",
@@ -66,34 +67,76 @@ const rtcCtor = (): RtcCtor | undefined => {
   return typeof legacy === "function" ? legacy : undefined;
 };
 
-const gather = (
+const render = (id: StunId, result: ProbeResult): void => {
+  const row = document.getElementById(`stun-${id}`);
+  row?.setAttribute("data-state", result.state);
+  setText(`stun-${id}-status`, result.status);
+  setText(`stun-${id}-host`, result.host.join(", ") || "—");
+  setText(`stun-${id}-srflx`, result.srflx.join(", ") || "—");
+};
+
+const probeStun = (
   Peer: RtcCtor,
-  iceServers: RTCIceServer[],
-  timeoutMs: number,
-  signal?: AbortSignal,
-): Promise<{ host: string[]; srflx: string[]; error?: string }> =>
+  id: StunId,
+  url: string,
+  signal: AbortSignal,
+): Promise<void> =>
   new Promise((resolve) => {
     let pc: RTCPeerConnection;
     try {
-      pc = new Peer({ iceServers });
+      pc = new Peer({ iceServers: [{ urls: url }] });
     } catch {
-      resolve({ host: [], srflx: [], error: "WebRTC disabled" });
+      render(id, fail("WebRTC 已禁用"));
+      resolve();
       return;
     }
 
     const host = new Set<string>();
     const srflx = new Set<string>();
     let settled = false;
+    let settleTimer: number | undefined;
+
+    const snapshot = (
+      status: string,
+      state: ProbeResult["state"],
+    ): ProbeResult => ({
+      status,
+      state,
+      host: unique(host),
+      srflx: unique(srflx),
+    });
 
     const finish = (error?: string): void => {
       if (settled) return;
       settled = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(hardTimer);
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
       pc.onicecandidate = null;
       pc.onicegatheringstatechange = null;
-      signal?.removeEventListener("abort", onAbort);
+      signal.removeEventListener("abort", onAbort);
       pc.close();
-      resolve({ host: unique(host), srflx: unique(srflx), error });
+
+      if (error === "已中断") {
+        resolve();
+        return;
+      }
+
+      if (srflx.size > 0) {
+        render(id, snapshot("已连接", "ok"));
+      } else if (host.size > 0) {
+        render(id, snapshot("无 STUN 响应", "warn"));
+      } else if (error === "STUN 超时") {
+        render(id, fail("STUN 超时"));
+      } else {
+        render(id, fail(error || "WebRTC 已禁用"));
+      }
+      resolve();
+    };
+
+    const scheduleEarlySettle = (): void => {
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      // Give dual-stack (IPv4 + IPv6) a brief window, then close without waiting for unreachable interfaces
+      settleTimer = window.setTimeout(() => finish(), SRFLX_SETTLE_MS);
     };
 
     const take = (candidate: RTCIceCandidate | null): void => {
@@ -103,95 +146,81 @@ const gather = (
       }
       const parsed = parseCandidate(candidate);
       if (!parsed?.ip) return;
-      if (parsed.type === "host") host.add(parsed.ip);
-      if (parsed.type === "srflx") srflx.add(parsed.ip);
+
+      let changed = false;
+      if (parsed.type === "host" && !host.has(parsed.ip)) {
+        host.add(parsed.ip);
+        changed = true;
+      }
+      if (parsed.type === "srflx" && !srflx.has(parsed.ip)) {
+        srflx.add(parsed.ip);
+        changed = true;
+        scheduleEarlySettle();
+      }
+
+      if (changed) {
+        render(
+          id,
+          srflx.size > 0
+            ? snapshot("已连接", "ok")
+            : snapshot("检测中…", "wait"),
+        );
+      }
     };
 
-    const timer = window.setTimeout(() => finish("STUN timeout"), timeoutMs);
-    const onAbort = () => finish("Interrupted");
+    const hardTimer = window.setTimeout(
+      () => finish("STUN 超时"),
+      HARD_TIMEOUT_MS,
+    );
+    const onAbort = () => finish("已中断");
 
     pc.onicecandidate = (event) => take(event.candidate);
     pc.onicegatheringstatechange = () => {
       if (pc.iceGatheringState === "complete") take(null);
     };
-    if (signal?.aborted) onAbort();
-    else signal?.addEventListener("abort", onAbort, { once: true });
+
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
 
     try {
       pc.createDataChannel("leak");
       void pc
         .createOffer()
         .then((offer) => pc.setLocalDescription(offer))
-        .catch(() => finish("WebRTC disabled"));
+        .catch(() => finish("WebRTC 已禁用"));
     } catch {
-      finish("WebRTC disabled");
+      finish("WebRTC 已禁用");
     }
   });
-
-const probeStun = async (
-  Peer: RtcCtor,
-  url: string,
-  signal: AbortSignal,
-): Promise<ProbeResult> => {
-  const gathered = await gather(Peer, [{ urls: url }], 6000, signal);
-  if (gathered.srflx.length) {
-    return {
-      status: "Connected",
-      state: "ok",
-      host: gathered.host,
-      srflx: gathered.srflx,
-    };
-  }
-  if (gathered.host.length) {
-    return {
-      status: "No STUN reply",
-      state: "warn",
-      host: gathered.host,
-      srflx: [],
-    };
-  }
-  if (gathered.error === "STUN timeout") {
-    return fail("STUN timeout");
-  }
-  return fail(gathered.error || "WebRTC disabled");
-};
-
-const render = (id: StunId, result: ProbeResult): void => {
-  const row = document.getElementById(`stun-${id}`);
-  row?.setAttribute("data-state", result.state);
-  setText(`stun-${id}-status`, result.status);
-  setText(`stun-${id}-host`, formatIps(result.host).join(", ") || "—");
-  setText(`stun-${id}-srflx`, formatIps(result.srflx).join(", ") || "—");
-};
 
 export const initWebrtc = async (signal: AbortSignal): Promise<void> => {
   const root = document.getElementById("webrtc-results");
   if (!root || root.dataset.bound === "true") return;
 
+  for (const server of STUN_SERVERS) {
+    render(server.id, {
+      status: "检测中…",
+      state: "wait",
+      host: [],
+      srflx: [],
+    });
+  }
+
   const Peer = rtcCtor();
   if (!Peer) {
-    for (const server of STUN_SERVERS)
-      render(server.id, fail("WebRTC unsupported"));
+    for (const server of STUN_SERVERS) render(server.id, fail("不支持 WebRTC"));
     root.dataset.bound = "true";
     return;
   }
 
-  const preflight = await gather(Peer, [], 2500, signal);
-  if (signal.aborted) throw signal.reason;
-  if (!preflight.host.length && !preflight.srflx.length) {
-    const reason =
-      preflight.error === "STUN timeout"
-        ? "WebRTC disabled"
-        : preflight.error || "WebRTC disabled";
-    for (const server of STUN_SERVERS) render(server.id, fail(reason));
-    root.dataset.bound = "true";
-    return;
-  }
-
+  // Launch all STUN probes immediately in parallel with progressive rendering
   await Promise.all(
-    STUN_SERVERS.map(async (server) => {
-      render(server.id, await probeStun(Peer, server.url, signal));
-    }),
+    STUN_SERVERS.map((server) =>
+      probeStun(Peer, server.id, server.url, signal),
+    ),
   );
   if (signal.aborted) throw signal.reason;
   root.dataset.bound = "true";

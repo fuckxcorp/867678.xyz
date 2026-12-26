@@ -27,27 +27,32 @@ const json = async <T>(url: string): Promise<T> => {
 };
 
 const asNameOf = (data: IpinfoLite): string =>
-  data.as_name || data.asname || "Unavailable";
+  data.as_name || data.asname || "不可用";
 
 const loadIpinfo = async (
   url: string,
   ids: { ip: string; asn: string; asname: string },
 ): Promise<string | undefined> => {
+  setText(ids.ip, "获取中…");
+  setText(ids.asn, "获取中…");
+  setText(ids.asname, "获取中…");
   try {
     const data = await json<IpinfoLite>(url);
-    setText(ids.ip, data.ip ?? "Unavailable");
-    setText(ids.asn, data.asn ?? "Unavailable");
+    setText(ids.ip, data.ip ?? "不可用");
+    setText(ids.asn, data.asn ?? "不可用");
     setText(ids.asname, asNameOf(data));
     return data.city || data.country;
   } catch {
-    setText(ids.ip, "Unavailable");
-    setText(ids.asn, "Unavailable");
-    setText(ids.asname, "Unavailable");
+    setText(ids.ip, "不可用");
+    setText(ids.asn, "不可用");
+    setText(ids.asname, "不可用");
     return undefined;
   }
 };
 
 const loadIpip = async (): Promise<void> => {
+  setText("ipip-ip", "获取中…");
+  setText("ipip-location", "获取中…");
   try {
     const response = await fetchWithTimeout(
       "https://myip.ipip.net/",
@@ -62,12 +67,14 @@ const loadIpip = async (): Promise<void> => {
     setText("ipip-ip", match[1]);
     setText("ipip-location", match[2].trim());
   } catch {
-    setText("ipip-ip", "Unavailable");
-    setText("ipip-location", "Unavailable");
+    setText("ipip-ip", "不可用");
+    setText("ipip-location", "不可用");
   }
 };
 
 const loadMyIpCn = async (): Promise<void> => {
+  setText("myip-ip", "获取中…");
+  setText("myip-location", "获取中…");
   try {
     const response = await fetchWithTimeout(
       "https://my.ip.cn/",
@@ -85,31 +92,31 @@ const loadMyIpCn = async (): Promise<void> => {
     if (!ip) throw new Error("Unexpected my.ip.cn response");
 
     setText("myip-ip", ip);
-    setText("myip-location", location || "Unavailable");
+    setText("myip-location", location || "不可用");
   } catch {
-    setText("myip-ip", "Unavailable");
-    setText("myip-location", "Unavailable");
+    setText("myip-ip", "不可用");
+    setText("myip-location", "不可用");
   }
 };
 
 const loadPreferredIp = async (): Promise<void> => {
+  setText("ipinfo-preferred", "检测中…");
   try {
     const data = await json<{ ip?: string }>(
       `https://api.ipinfo.io/lite/me?token=${IPINFO_TOKEN}`,
     );
     if (!data.ip) {
-      setText("ipinfo-preferred", "Unavailable");
+      setText("ipinfo-preferred", "不可用");
       return;
     }
     setText("ipinfo-preferred", data.ip.includes(":") ? "IPv6" : "IPv4");
   } catch {
-    setText("ipinfo-preferred", "Unavailable");
+    setText("ipinfo-preferred", "不可用");
   }
 };
 
 export const initIp = async (): Promise<void> => {
-  // Either lookup may report a location: use the first one that does, and
-  // only show "Unavailable" after both have failed.
+  setText("ipinfo-location", "获取中…");
   let found: string | undefined;
   let remaining = 2;
 
@@ -117,7 +124,7 @@ export const initIp = async (): Promise<void> => {
     found ??= place;
     remaining -= 1;
     if (found) setText("ipinfo-location", found);
-    else if (remaining === 0) setText("ipinfo-location", "Unavailable");
+    else if (remaining === 0) setText("ipinfo-location", "不可用");
   };
 
   await Promise.all([

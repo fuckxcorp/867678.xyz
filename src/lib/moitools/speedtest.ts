@@ -69,7 +69,7 @@ const rate = (bytes: number, elapsedMs: number): number =>
   (bytes * 8) / (1_000 * elapsedMs);
 
 const mbps = (bytes: number, elapsedMs: number): string => {
-  if (bytes <= 0 || elapsedMs <= 0) return "Failed";
+  if (bytes <= 0 || elapsedMs <= 0) return "失败";
   return `${rate(bytes, elapsedMs).toFixed(2)} Mbps`;
 };
 
@@ -80,11 +80,10 @@ const liveSpeed = (
   chart: SpeedChart,
 ): number => {
   const samples: { at: number; bytes: number }[] = [];
-  element.textContent = "Warming up...";
+  element.textContent = "预热中…";
   return window.setInterval(() => {
     const now = performance.now();
     const elapsed = now - started;
-    // Base the rate on a full window after the initial browser buffering.
     if (elapsed < WARMUP_MS) return;
     const total = bytes();
     samples.push({ at: now, bytes: total });
@@ -131,16 +130,20 @@ const testPing = async (
   element: HTMLElement,
   external: AbortSignal,
 ): Promise<boolean> => {
-  element.textContent = "Testing latency...";
-  announce("Testing latency");
+  element.textContent = "探测延迟…";
+  announce("正在探测延迟");
   const candidates = (
     await Promise.allSettled(
       LATENCY_TARGETS.map((url) => probeLatency(url, external)),
     )
   ).flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  if (external.aborted) {
+    element.textContent = "已停止";
+    return false;
+  }
   if (!candidates.length) {
-    element.textContent = "Timed out";
-    announce("Latency test timed out");
+    element.textContent = "超时";
+    announce("延迟探测超时");
     return false;
   }
   const fastest = candidates.reduce((best, candidate) =>
@@ -151,16 +154,19 @@ const testPing = async (
     try {
       samples.push((await probeLatency(fastest.source, external)).latency);
     } catch (error) {
-      if (external.aborted) throw error;
+      if (external.aborted) {
+        element.textContent = "已停止";
+        throw error;
+      }
     }
   }
   if (!samples.length) {
-    element.textContent = "Timed out";
-    announce("Latency test timed out");
+    element.textContent = "超时";
+    announce("延迟探测超时");
     return false;
   }
   element.textContent = `${median(samples).toFixed(1)} ms`;
-  announce(`Latency ${element.textContent}`);
+  announce(`延迟 ${element.textContent}`);
   return true;
 };
 
@@ -169,8 +175,8 @@ const testDownload = async (
   chart: SpeedChart,
   external: AbortSignal,
 ): Promise<void> => {
-  element.textContent = "Connecting...";
-  announce("Testing download speed");
+  element.textContent = "连接中…";
+  announce("正在测试下载速率");
   const controller = new AbortController();
   let started = 0;
   let totalBytes = 0;
@@ -228,9 +234,13 @@ const testDownload = async (
         Array.from({ length: DOWNLOAD_STREAMS_PER_SOURCE }, () => pull(source)),
       ),
     );
+    if (external.aborted) {
+      if (!started) element.textContent = "已停止";
+      return;
+    }
     if (!started) {
-      element.textContent = "Failed";
-      announce("Download test failed to connect");
+      element.textContent = "连接失败";
+      announce("下载测速连接失败");
       return;
     }
   } catch (error) {
@@ -245,7 +255,7 @@ const testDownload = async (
         totalBytes,
         Math.min(DOWN_MS, performance.now() - started),
       );
-      announce(`Download ${element.textContent}`);
+      announce(`下载速率 ${element.textContent}`);
     }
   }
 };
@@ -255,8 +265,8 @@ const testUpload = async (
   chart: SpeedChart,
   external: AbortSignal,
 ): Promise<void> => {
-  element.textContent = "Connecting...";
-  announce("Testing upload speed");
+  element.textContent = "连接中…";
+  announce("正在测试上传速率");
   const controller = new AbortController();
   let started = 0;
   let totalBytes = 0;
@@ -327,9 +337,13 @@ const testUpload = async (
     await Promise.allSettled(
       Array.from({ length: UPLOAD_STREAMS }, () => push()),
     );
+    if (external.aborted) {
+      if (!started) element.textContent = "已停止";
+      return;
+    }
     if (!started) {
-      element.textContent = "Failed";
-      announce("Upload test failed to connect");
+      element.textContent = "连接失败";
+      announce("上传测速连接失败");
       return;
     }
   } catch (error) {
@@ -344,13 +358,14 @@ const testUpload = async (
         totalBytes,
         Math.min(UP_MS, performance.now() - started),
       );
-      announce(`Upload ${element.textContent}. Speed test complete`);
+      announce(`上传速率 ${element.textContent}，测速完成`);
     }
   }
 };
 
 export const initSpeed = (): void => {
   const button = el<HTMLButtonElement>("run-speedtest");
+  const stopButton = el<HTMLButtonElement>("stop-speedtest");
   const latency = el("latency");
   const download = el("download-speed");
   const upload = el("upload-speed");
@@ -376,20 +391,31 @@ export const initSpeed = (): void => {
   const uploadChart = createSpeedChart(uploadCanvas, "up", UP_MS / 1_000);
   activeCharts = [downloadChart, uploadChart];
 
+  stopButton?.addEventListener("click", () => {
+    activeRun?.abort();
+    announce("测速已手动停止");
+  });
+
   button.addEventListener("click", async () => {
     if (button.disabled) return;
     button.disabled = true;
+    button.textContent = "测速中…";
+    if (stopButton) stopButton.hidden = false;
+
     downloadChart.reset();
     uploadChart.reset();
-    download.textContent = "Not started";
-    upload.textContent = "Not started";
+    download.textContent = "等待中…";
+    upload.textContent = "等待中…";
+
     const resumeBackground = pauseBackgroundNetworkTasks();
     const run = new AbortController();
     activeRun = run;
+
     try {
       const reachable = await testPing(latency, run.signal);
-      if (!reachable) return;
+      if (!reachable || run.signal.aborted) return;
       await testDownload(download, downloadChart, run.signal);
+      if (run.signal.aborted) return;
       await testUpload(upload, uploadChart, run.signal);
     } catch (error) {
       if (!isAbort(error)) console.error("Speedtest failed:", error);
@@ -397,6 +423,8 @@ export const initSpeed = (): void => {
       if (activeRun === run) activeRun = null;
       resumeBackground();
       button.disabled = false;
+      button.textContent = "重新测速";
+      if (stopButton) stopButton.hidden = true;
     }
   });
 };

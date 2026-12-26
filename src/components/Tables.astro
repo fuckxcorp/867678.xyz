@@ -9,21 +9,38 @@ interface Heading {
 
 interface Props {
   headings: Heading[];
+  variant?: "desktop" | "mobile";
 }
 
-const { headings } = Astro.props;
+const { headings, variant = "desktop" } = Astro.props;
 ---
 
-<nav class="toc" aria-label="Tables">
-  <p class="toc-title">Table of contents</p>
-  <ol class="toc-list">
-    {headings.map((heading) => (
-      <li class:list={["toc-item", `toc-depth-${heading.depth}`]}>
-        <a href={`#${heading.slug}`}>{heading.text}</a>
-      </li>
-    ))}
-  </ol>
-</nav>
+{variant === "mobile" ? (
+  <details class="toc-mobile">
+    <summary class="toc-mobile-summary">
+      <span>本页目录</span>
+      <span class="toc-mobile-count">{headings.length} 节</span>
+    </summary>
+    <ol class="toc-list toc-mobile-list">
+      {headings.map((heading) => (
+        <li class:list={["toc-item", `toc-depth-${heading.depth}`]}>
+          <a href={`#${heading.slug}`}>{heading.text}</a>
+        </li>
+      ))}
+    </ol>
+  </details>
+) : (
+  <nav class="toc" aria-label="本页目录">
+    <p class="toc-title">本页目录</p>
+    <ol class="toc-list">
+      {headings.map((heading) => (
+        <li class:list={["toc-item", `toc-depth-${heading.depth}`]}>
+          <a href={`#${heading.slug}`}>{heading.text}</a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
 
 <script>
   import "../lib/tables";

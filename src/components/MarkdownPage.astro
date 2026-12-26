@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Tables from "./Tables.astro";
-import "github-markdown-css/github-markdown.css";
+import "github-markdown-css/github-markdown-light.css";
 
 interface Props {
   title: string;
@@ -9,13 +9,20 @@ interface Props {
 }
 
 const { title, headings } = Astro.props;
+
+const hasToc = headings.length > 1;
 ---
 
 <BaseLayout title={title}>
-  <div class:list={["page-layout", { "has-toc": headings.length > 1 }]}>
-    <article class="markdown-body">
-      <slot />
-    </article>
-    {headings.length > 1 && <Tables headings={headings} />}
+  <div class:list={["page-layout", { "has-toc": hasToc }]}>
+    <div class="article-column">
+      {hasToc && <Tables headings={headings} variant="mobile" />}
+
+      <article class="markdown-body">
+        <slot />
+      </article>
+    </div>
+
+    {hasToc && <Tables headings={headings} variant="desktop" />}
   </div>
 </BaseLayout>

@@ -3,39 +3,47 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/404.css";
 ---
 
-<BaseLayout title="404">
-  <div class="not-found-page">
-    <main class="not-found-card">
+<BaseLayout title="404 · 页面未找到" description="访问的页面不存在或已被移动。">
+  <section class="not-found-page" aria-labelledby="not-found-title">
+    <div class="not-found-card">
       <div class="error-code" aria-hidden="true">
         404
       </div>
       <div class="error-content">
-        <h1>Not Found</h1>
-        <p class="darien" lang="es">
-          Lo siento, has llegado al Tapón del Darién.
-        </p>
+        <p class="eyebrow">HTTP 404 · 找不到该页面</p>
+        <h1 id="not-found-title">前方暂时无路可走</h1>
+        <p class="darien">看起来你已经走到了达连隘口（Tapón del Darién）。</p>
         <p class="description">
-          Es posible que la página se haya trasladado o que el enlace sea
-          incorrecto.
+          该页面可能已被移动、重命名，或链接地址有误。你可以返回首页，或者按
+          <code>⌘K</code> 快速搜索站点内容。
         </p>
         <div class="error-actions">
-          <a class="primary-action" href="/">
-            Back to homepage
+          <a class="btn btn-primary" href="/">
+            返回首页
           </a>
-          <button class="secondary-action" type="button" data-go-back>
-            Return
+          <button class="btn btn-secondary" type="button" data-go-back>
+            返回上一页
+          </button>
+          <button class="btn btn-ghost" type="button" data-open-search>
+            快速搜索
           </button>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </section>
 </BaseLayout>
 
 <script>
-  document.addEventListener("astro:page-load", () => {
-    document.querySelector("[data-go-back]")?.addEventListener("click", () => {
+  const bindGoBack = () => {
+    const btn = document.querySelector<HTMLButtonElement>("[data-go-back]");
+    if (!btn || btn.dataset.bound === "true") return;
+    btn.dataset.bound = "true";
+    btn.addEventListener("click", () => {
       if (history.length > 1) history.back();
       else location.href = "/";
     });
-  });
+  };
+
+  document.addEventListener("astro:page-load", bindGoBack);
+  bindGoBack();
 </script>

@@ -5,7 +5,7 @@ import { initSpeed, cancelActiveSpeedtest } from "./speedtest";
 import { initWebrtc } from "./webrtc";
 import {
   cancelBackgroundNetworkTasks,
-  enqueueBackgroundNetworkTask,
+  runBackgroundNetworkTask,
 } from "./network";
 
 document.addEventListener("astro:before-swap", () => {
@@ -16,21 +16,47 @@ document.addEventListener("astro:before-swap", () => {
 
 let bootGeneration = 0;
 
+const bindCopyIp = (): void => {
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-copy-ip]")
+    .forEach((btn) => {
+      if (btn.dataset.copyBound === "true") return;
+      btn.dataset.copyBound = "true";
+      let timer: number | undefined;
+      btn.addEventListener("click", async () => {
+        const value = btn.textContent?.trim() ?? "";
+        if (!value || value === "获取中…" || value === "不可用") return;
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          return;
+        }
+        if (timer !== undefined) window.clearTimeout(timer);
+        btn.dataset.copied = "true";
+        timer = window.setTimeout(() => {
+          delete btn.dataset.copied;
+        }, 1400);
+      });
+    });
+};
+
 const boot = () => {
   const trigger = document.getElementById("run-speedtest");
   if (!trigger || trigger.dataset.moitoolsBooted) return;
   trigger.dataset.moitoolsBooted = "true";
+
   const generation = ++bootGeneration;
   initInfo();
-  const ipRequests = initIp();
+  void initIp();
   initSpeed();
-  enqueueBackgroundNetworkTask(async (signal) => {
-    if (generation !== bootGeneration) return;
-    await ipRequests;
+  bindCopyIp();
+
+  // Run WebRTC and DNS probes concurrently so IPv6/STUN timeouts never block DNS
+  runBackgroundNetworkTask(async (signal) => {
     if (generation !== bootGeneration) return;
     await initWebrtc(signal);
   });
-  enqueueBackgroundNetworkTask(async (signal) => {
+  runBackgroundNetworkTask(async (signal) => {
     if (generation !== bootGeneration) return;
     await initDns(signal);
   });

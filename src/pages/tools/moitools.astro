@@ -1,78 +1,134 @@
 ---
-//css
 import "../../styles/tools/moitools.css";
-//components
 import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const stunServers = [
+  { id: "miwifi", label: "stun.miwifi.com" },
+  { id: "bilibili", label: "bilibili STUN" },
+  { id: "cloudflare", label: "stun.cloudflare.com" },
+  { id: "google", label: "stun.l.google.com:19302" },
+] as const;
 ---
 
-<BaseLayout title="MoITools">
+<BaseLayout
+  title="MoITools"
+  description="纯前端在线工具：多源 IPv4/IPv6 与 ASN 查询、HTTP/3 检测、WebRTC/DNS 泄漏检测及实时测速。"
+>
   <div class="tools-page">
     <header class="tools-header">
-      <p class="eyebrow">Mo Internet Test Tools</p>
-      <h1>MoITools</h1>
-      <p class="tools-summary">A general-purpose network diagnostic tool.</p>
+      <div class="tools-header-main">
+        <p class="eyebrow">工具</p>
+        <h1>MoITools</h1>
+        <p class="tools-summary">
+          实时检测当前网络出口 IP、ASN 归属、HTTP/3 协议、WebRTC / DNS
+          泄漏与上下行宽带速率。
+        </p>
+      </div>
     </header>
 
-    <section class="tools-grid" aria-label="Network diagnostics">
+    <section class="tools-grid" aria-label="基础网络与客户端信息">
       <article class="tool-card ip-card">
         <div class="card-heading">
-          <p class="card-kicker">Connection</p>
-          <h2>IP information</h2>
+          <div>
+            <p class="card-kicker">网络连接</p>
+            <h2>IP 与路由信息</h2>
+          </div>
+          <span class="card-hint">点击 IP 可快速复制</span>
         </div>
+
         <div class="ip-sources" aria-live="polite">
           <section class="ip-source ipinfo-source">
-            <h3>ipinfo.io</h3>
+            <div class="ip-source-head">
+              <h3>ipinfo.io</h3>
+              <span class="ip-pref-badge">
+                优先协议：<strong id="ipinfo-preferred">检测中…</strong>
+              </span>
+            </div>
             <dl class="ipinfo-grid">
-              <div>
-                <dt>IPv4</dt>
-                <dd id="ipinfo-v4">Getting data...</dd>
+              <div class="ip-stack">
+                <dt>IPv4 地址</dt>
+                <dd>
+                  <button
+                    type="button"
+                    class="copyable-value"
+                    id="ipinfo-v4"
+                    data-copy-ip
+                  >
+                    获取中…
+                  </button>
+                </dd>
                 <dt>ASN</dt>
-                <dd id="ipinfo-asn4">Getting data...</dd>
-                <dt>AS Name</dt>
-                <dd id="ipinfo-asname4">Getting data...</dd>
+                <dd id="ipinfo-asn4">获取中…</dd>
+                <dt>运营商 / 组织</dt>
+                <dd id="ipinfo-asname4">获取中…</dd>
               </div>
-              <div>
-                <dt>IPv6</dt>
-                <dd id="ipinfo-v6">Getting data...</dd>
+              <div class="ip-stack">
+                <dt>IPv6 地址</dt>
+                <dd>
+                  <button
+                    type="button"
+                    class="copyable-value"
+                    id="ipinfo-v6"
+                    data-copy-ip
+                  >
+                    获取中…
+                  </button>
+                </dd>
                 <dt>ASN</dt>
-                <dd id="ipinfo-asn6">Getting data...</dd>
-                <dt>AS Name</dt>
-                <dd id="ipinfo-asname6">Getting data...</dd>
+                <dd id="ipinfo-asn6">获取中…</dd>
+                <dt>运营商 / 组织</dt>
+                <dd id="ipinfo-asname6">获取中…</dd>
               </div>
-              <div class="ip-location">
-                <dt>Location</dt>
-                <dd id="ipinfo-location">Getting data...</dd>
-              </div>
-              <div class="ip-preferred">
-                <dt>Preferred</dt>
-                <dd id="ipinfo-preferred">Getting data...</dd>
+              <div class="ip-location-row">
+                <dt>大致位置</dt>
+                <dd id="ipinfo-location">获取中…</dd>
               </div>
             </dl>
           </section>
+
           <div class="ip-secondary">
             <section class="ip-source">
-              <h3>ipip.net</h3>
+              <h3>ipip.net（国内分流参考）</h3>
               <dl>
                 <div>
-                  <dt>IP</dt>
-                  <dd id="ipip-ip">Getting data...</dd>
+                  <dt>出口 IP</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      class="copyable-value"
+                      id="ipip-ip"
+                      data-copy-ip
+                    >
+                      获取中…
+                    </button>
+                  </dd>
                 </div>
                 <div>
-                  <dt>Location</dt>
-                  <dd id="ipip-location">Getting data...</dd>
+                  <dt>归属地</dt>
+                  <dd id="ipip-location">获取中…</dd>
                 </div>
               </dl>
             </section>
+
             <section class="ip-source">
-              <h3>IP.CN</h3>
+              <h3>IP.CN（国内分流参考）</h3>
               <dl>
                 <div>
-                  <dt>IP</dt>
-                  <dd id="myip-ip">Getting data...</dd>
+                  <dt>出口 IP</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      class="copyable-value"
+                      id="myip-ip"
+                      data-copy-ip
+                    >
+                      获取中…
+                    </button>
+                  </dd>
                 </div>
                 <div>
-                  <dt>Location</dt>
-                  <dd id="myip-location">Getting data...</dd>
+                  <dt>归属地</dt>
+                  <dd id="myip-location">获取中…</dd>
                 </div>
               </dl>
             </section>
@@ -82,111 +138,150 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
       <article class="tool-card client-card">
         <div class="card-heading">
-          <p class="card-kicker">Browser</p>
-          <h2>Client information</h2>
+          <div>
+            <p class="card-kicker">浏览器环境</p>
+            <h2>客户端信息</h2>
+          </div>
         </div>
         <dl class="detail-list">
           <div class="detail-wide">
             <dt>User Agent</dt>
-            <dd id="user-agent">Getting data...</dd>
+            <dd id="user-agent" class="mono-soft">
+              获取中…
+            </dd>
           </div>
           <div>
-            <dt>Language</dt>
-            <dd id="language">Getting data...</dd>
+            <dt>系统语言</dt>
+            <dd id="language">获取中…</dd>
           </div>
           <div>
-            <dt>Timezone</dt>
-            <dd id="timezone">Getting data...</dd>
+            <dt>时区</dt>
+            <dd id="timezone">获取中…</dd>
           </div>
           <div>
-            <dt>HTTP/3</dt>
-            <dd id="h3">Getting data...</dd>
+            <dt>HTTP/3 支持</dt>
+            <dd id="h3">检测中…</dd>
           </div>
         </dl>
       </article>
     </section>
 
+    <article class="tool-card speed-card" id="speedtest-card">
+      <div class="card-heading">
+        <div>
+          <p class="card-kicker">带宽性能</p>
+          <h2>网络速率测试</h2>
+        </div>
+        <div class="speed-controls">
+          <button class="btn btn-primary" id="run-speedtest" type="button">
+            开始测速
+          </button>
+          <button
+            class="btn btn-secondary"
+            id="stop-speedtest"
+            type="button"
+            hidden
+          >
+            停止测速
+          </button>
+        </div>
+      </div>
+
+      <dl class="kpi-strip">
+        <div class="kpi-tile">
+          <dt>网络延迟 (中位数)</dt>
+          <dd id="latency">未开始</dd>
+        </div>
+        <div class="kpi-tile">
+          <dt>下载速率</dt>
+          <dd>
+            <output id="download-speed">未开始</output>
+          </dd>
+        </div>
+        <div class="kpi-tile">
+          <dt>上传速率</dt>
+          <dd>
+            <output id="upload-speed">未开始</output>
+          </dd>
+        </div>
+      </dl>
+
+      <p id="speed-status" class="sr-only" aria-live="polite"></p>
+
+      <div class="speed-charts">
+        {[
+          { id: "download", label: "下载实时曲线", duration: "10 秒" },
+          { id: "upload", label: "上传实时曲线", duration: "6 秒" },
+        ].map((item) => (
+          <section class="speed-chart">
+            <div class="speed-chart-heading">
+              <h3>{item.label}</h3>
+              <span class="speed-chart-meta">持续 {item.duration}</span>
+            </div>
+            <canvas
+              id={`${item.id}-chart`}
+              role="img"
+              aria-label={`${item.label}（单位 Mbps）`}
+            />
+          </section>
+        ))}
+      </div>
+
+      <p class="card-note">
+        提示：测速包含多节点延迟探测、10 秒多线程下载与 6
+        秒多线程上传，会消耗一定流量，请按需触发。
+      </p>
+    </article>
+
     <section class="leak-section" aria-labelledby="privacy-tests-title">
       <div class="section-heading">
-        <p class="card-kicker">Privacy</p>
-        <h2 id="privacy-tests-title">Leak tests</h2>
+        <p class="card-kicker">隐私安全</p>
+        <h2 id="privacy-tests-title">泄漏检测</h2>
       </div>
+
       <div class="leak-grid">
         <div class="leak-item webrtc-item">
-          <h3>WebRTC</h3>
+          <div class="leak-item-head">
+            <h3>WebRTC STUN 探测</h3>
+            <span class="leak-subnote">
+              检测浏览器是否通过 STUN 暴露真实公网或局域网 IP
+            </span>
+          </div>
           <div class="stun-grid" id="webrtc-results" aria-live="polite">
-            <section class="stun-row" id="stun-miwifi" data-state="wait">
-              <h4>stun.miwifi.com</h4>
-              <dl>
-                <div>
-                  <dt>Status</dt>
-                  <dd id="stun-miwifi-status">Testing...</dd>
+            {stunServers.map((server) => (
+              <section
+                class="stun-row"
+                id={`stun-${server.id}`}
+                data-state="wait"
+              >
+                <div class="stun-row-head">
+                  <h4>{server.label}</h4>
+                  <span class="status-pill" id={`stun-${server.id}-status`}>
+                    检测中…
+                  </span>
                 </div>
-                <div>
-                  <dt>Host</dt>
-                  <dd id="stun-miwifi-host">—</dd>
-                </div>
-                <div>
-                  <dt>Result</dt>
-                  <dd id="stun-miwifi-srflx">—</dd>
-                </div>
-              </dl>
-            </section>
-            <section class="stun-row" id="stun-tencent" data-state="wait">
-              <h4>stun.qq.com</h4>
-              <dl>
-                <div>
-                  <dt>Status</dt>
-                  <dd id="stun-tencent-status">Testing...</dd>
-                </div>
-                <div>
-                  <dt>Host</dt>
-                  <dd id="stun-tencent-host">—</dd>
-                </div>
-                <div>
-                  <dt>Result</dt>
-                  <dd id="stun-tencent-srflx">—</dd>
-                </div>
-              </dl>
-            </section>
-            <section class="stun-row" id="stun-cloudflare" data-state="wait">
-              <h4>stun.cloudflare.com</h4>
-              <dl>
-                <div>
-                  <dt>Status</dt>
-                  <dd id="stun-cloudflare-status">Testing...</dd>
-                </div>
-                <div>
-                  <dt>Host</dt>
-                  <dd id="stun-cloudflare-host">—</dd>
-                </div>
-                <div>
-                  <dt>Result</dt>
-                  <dd id="stun-cloudflare-srflx">—</dd>
-                </div>
-              </dl>
-            </section>
-            <section class="stun-row" id="stun-google" data-state="wait">
-              <h4>stun.l.google.com:19302</h4>
-              <dl>
-                <div>
-                  <dt>Status</dt>
-                  <dd id="stun-google-status">Testing...</dd>
-                </div>
-                <div>
-                  <dt>Host</dt>
-                  <dd id="stun-google-host">—</dd>
-                </div>
-                <div>
-                  <dt>Result</dt>
-                  <dd id="stun-google-srflx">—</dd>
-                </div>
-              </dl>
-            </section>
+                <dl>
+                  <div>
+                    <dt>反射公网 IP (srflx)</dt>
+                    <dd id={`stun-${server.id}-srflx`}>—</dd>
+                  </div>
+                  <div>
+                    <dt>本地候选 (host)</dt>
+                    <dd id={`stun-${server.id}-host`}>—</dd>
+                  </div>
+                </dl>
+              </section>
+            ))}
           </div>
         </div>
+
         <div class="leak-item dns-item">
-          <h3>DNS</h3>
+          <div class="leak-item-head">
+            <h3>DNS 出口探测</h3>
+            <span class="leak-subnote">
+              识别当前实际处理你域名解析请求的递归 DNS 服务器
+            </span>
+          </div>
           <div
             id="dns-results"
             class="dns-results"
@@ -194,76 +289,31 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             aria-live="polite"
           >
             <ul id="dns-resolvers" class="dns-resolvers">
-              <li class="dns-empty">Testing...</li>
+              <li class="dns-empty">正在探测 DNS 出口…</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <article class="tool-card speed-card">
-      <div class="card-heading">
-        <p class="card-kicker">Performance</p>
-        <h2>Internet speedtest</h2>
-      </div>
-      <dl class="metric-list">
-        <div class="metric-latency">
-          <dt>Latency</dt>
-          <dd id="latency">Not started</dd>
-        </div>
-      </dl>
-      <p id="speed-status" class="sr-only" aria-live="polite"></p>
-      <div class="speed-charts">
-        {["Download", "Upload"].map((label) => {
-          const id = label.toLowerCase();
-          return (
-            <section class="speed-chart">
-              <div class="speed-chart-heading">
-                <h3>{label} speed</h3>
-                <output id={`${id}-speed`} class="speed-chart-value">
-                  Not started
-                </output>
-              </div>
-              <canvas
-                id={`${id}-chart`}
-                role="img"
-                aria-label={`${label} speed over time in Mbps`}
-              />
-            </section>
-          );
-        })}
-      </div>
-      <div class="speed-actions">
-        <button id="run-speedtest" type="button">
-          Run speedtest
-        </button>
-        <p class="card-note">
-          The download lasts 10 seconds and the upload lasts 6 seconds.
-        </p>
-      </div>
-    </article>
-
-    <div class="tools-footer">
-      <aside class="footer">
-        <h2>Notes</h2>
-        <ul class="footer-list">
-          <li>
-            <strong>We do not collect your data</strong> MoITools is an open
-            source project, so we do not save any results. However, we depend on
-            service providers that may save your results; please check their
-            privacy policies.
-          </li>
-          <li>
-            <strong>Please note</strong> This project is free, but your data
-            usage may incur charges.
-          </li>
-          <li>
-            <strong>No promises</strong> Test results do not constitute any form
-            of guarantee and are provided for reference only.
-          </li>
-        </ul>
-      </aside>
-    </div>
+    <aside class="footer" aria-label="使用说明">
+      <h2>使用说明</h2>
+      <ul class="footer-list">
+        <li>
+          <strong>隐私保护：</strong>MoITools
+          为开源纯前端项目，本站不会收集或保存你的任何检测结果；但部分探测依赖第三方接口（如
+          ipinfo.io、ipip.net、iplookup、Cloudflare 等），请自行留意其隐私政策。
+        </li>
+        <li>
+          <strong>流量提示：</strong>
+          本工具免费提供，但执行测速会产生较大上下行流量，在按流量计费网络下请注意消耗。
+        </li>
+        <li>
+          <strong>仅供参考：</strong>
+          受路由波动、代理分流与浏览器限制影响，测试结果仅作网络诊断参考，不构成任何保证。
+        </li>
+      </ul>
+    </aside>
   </div>
 </BaseLayout>
 

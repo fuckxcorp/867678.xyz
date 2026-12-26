@@ -2,72 +2,16 @@ import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 import type { Loader, LoaderContext } from "astro/loaders";
 import { getMd } from "./lib/get-markdown";
+import {
+  HOME_ENTRIES,
+  PROJECT_ENTRIES,
+  type ContentEntryMeta,
+} from "./data/url";
 
-interface RemoteEntry {
-  id: string;
-  title: string;
-  url: string;
-}
-
-const HOME: RemoteEntry[] = [
-  {
-    id: "home",
-    title: "Home",
-    url: "https://raw.githubusercontent.com/moaeiou/moaeiou/refs/heads/main/README.md",
-  },
-];
-
-const PROJECTS: RemoteEntry[] = [
-  {
-    id: "mio",
-    title: "The MIO Protocol",
-    url: "https://raw.githubusercontent.com/orgmio/mio/refs/heads/main/README.md",
-  },
-  {
-    id: "cubo",
-    title: "Cubo FC",
-    url: "https://raw.githubusercontent.com/orgmio/libcubo/refs/heads/main/README.md",
-  },
-  {
-    id: "mcry",
-    title: "MCRY",
-    url: "https://raw.githubusercontent.com/orgmio/mcry/refs/heads/main/README.md",
-  },
-  {
-    id: "qcsh",
-    title: "QUICShell",
-    url: "https://raw.githubusercontent.com/orgmio/qcsh/refs/heads/main/README.md",
-  },
-  {
-    id: "cv",
-    title: "CV",
-    url: "https://raw.githubusercontent.com/orgmio/cv/refs/heads/main/README.md",
-  },
-  {
-    id: "luci-app-oplist",
-    title: "LuCI-APP-OpenList",
-    url: "https://raw.githubusercontent.com/morouter/luci-app-oplist/refs/heads/main/README.md",
-  },
-  {
-    id: "luci-app-pm",
-    title: "LuCI-APP-PowerManager",
-    url: "https://raw.githubusercontent.com/morouter/luci-app-pm/refs/heads/main/README.md",
-  },
-  {
-    id: "ft",
-    title: "FancyIndex-Theme",
-    url: "https://raw.githubusercontent.com/moaeiou/ft/refs/heads/main/README.md",
-  },
-  {
-    id: "go-rustdesk-server",
-    title: "Go Rustdesk Server",
-    url: "https://raw.githubusercontent.com/moaeiou/go-rustdesk-server/refs/heads/main/README.md",
-  },
-];
-
-const mdLoader = (entries: RemoteEntry[]): Loader => ({
+const mdLoader = (entries: ContentEntryMeta[]): Loader => ({
   name: "get-markdown",
   load: async (context: LoaderContext) => {
+    context.store.clear();
     const remoteEntries = await Promise.all(
       entries.map(async (entry) => ({
         entry,
@@ -79,22 +23,32 @@ const mdLoader = (entries: RemoteEntry[]): Loader => ({
       const rendered = await context.renderMarkdown(markdown);
       const data = await context.parseData({
         id: entry.id,
-        data: { title: entry.title },
+        data: {
+          title: entry.title,
+          navLabel: entry.navLabel,
+          repoUrl: entry.repoUrl,
+          categoryLabel: entry.categoryLabel,
+        },
       });
       context.store.set({ id: entry.id, data, rendered });
     }
   },
 });
 
-const entrySchema = z.object({ title: z.string() });
+const entrySchema = z.object({
+  title: z.string(),
+  navLabel: z.string(),
+  repoUrl: z.url().optional(),
+  categoryLabel: z.string().optional(),
+});
 
 export const collections = {
-  home: defineCollection({
-    loader: mdLoader(HOME),
+  projects: defineCollection({
+    loader: mdLoader(PROJECT_ENTRIES),
     schema: entrySchema,
   }),
-  projects: defineCollection({
-    loader: mdLoader(PROJECTS),
+  home: defineCollection({
+    loader: mdLoader(HOME_ENTRIES),
     schema: entrySchema,
   }),
 };

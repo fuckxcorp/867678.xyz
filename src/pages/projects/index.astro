@@ -1,0 +1,106 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { PROJECT_ENTRIES, entryHref } from "../../data/url";
+
+const categories = [
+  { id: "all", label: `全部 (${PROJECT_ENTRIES.length})` },
+  {
+    id: "orgmio",
+    label: `MIO 家族 (${PROJECT_ENTRIES.filter((p) => p.category === "orgmio").length})`,
+  },
+  {
+    id: "mlga",
+    label: `OpenWrt / LuCI (${PROJECT_ENTRIES.filter((p) => p.category === "mlga").length})`,
+  },
+  {
+    id: "softwares",
+    label: `开源软件 (${PROJECT_ENTRIES.filter((p) => p.category === "softwares").length})`,
+  },
+];
+
+const repoSlug = (url?: string): string =>
+  url ? url.replace(/^https?:\/\/github\.com\//, "") : "";
+---
+
+<BaseLayout title="全部项目" description="按分类浏览 MoAEIOU 的全部开源项目。">
+  <div class="catalog-page">
+    <header class="doc-header" style="margin-bottom: 0;">
+      <h1 class="doc-title">全部项目</h1>
+    </header>
+
+    <div
+      class="filter-tabs"
+      role="group"
+      aria-label="按分类筛选项目"
+      id="project-filters"
+    >
+      {categories.map((cat, index) => (
+        <button
+          type="button"
+          class="filter-tab"
+          data-filter={cat.id}
+          aria-pressed={index === 0 ? "true" : "false"}
+        >
+          {cat.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="bento-grid cols-2" id="project-grid">
+      {PROJECT_ENTRIES.map((project) => (
+        <a
+          class="feature-card"
+          href={entryHref(project)}
+          data-category={project.category}
+        >
+          <div class="feature-card-top">
+            <h2 class="feature-card-title">{project.title}</h2>
+            <span class="feature-card-arrow" aria-hidden="true">
+              ↗
+            </span>
+          </div>
+          {project.repoUrl && (
+            <p class="feature-card-repo mono">{repoSlug(project.repoUrl)}</p>
+          )}
+          <div class="feature-card-tags">
+            {project.categoryLabel && (
+              <span class="tag-chip">{project.categoryLabel}</span>
+            )}
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const bindProjectFilters = () => {
+    const bar = document.getElementById("project-filters");
+    const grid = document.getElementById("project-grid");
+    if (!bar || !grid || bar.dataset.bound === "true") return;
+    bar.dataset.bound = "true";
+
+    const buttons = Array.from(
+      bar.querySelectorAll<HTMLButtonElement>("[data-filter]"),
+    );
+    const cards = Array.from(
+      grid.querySelectorAll<HTMLAnchorElement>(".feature-card"),
+    );
+
+    bar.addEventListener("click", (event) => {
+      const btn = (
+        event.target as HTMLElement | null
+      )?.closest<HTMLButtonElement>("[data-filter]");
+      if (!btn) return;
+      const filter = btn.dataset.filter ?? "all";
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      cards.forEach((card) => {
+        const cat = card.dataset.category;
+        card.hidden = filter !== "all" && cat !== filter;
+      });
+    });
+  };
+
+  document.addEventListener("astro:page-load", bindProjectFilters);
+  bindProjectFilters();
+</script>
