@@ -29,8 +29,8 @@ export const SITE_META = {
   domain: "867678.xyz",
   titleSuffix: "MoAEIOU",
   description:
-    "MoAEIOU 的个人网站——收录 MIO 家族、OpenWrt / LuCI 项目、开源软件与 MoITools。",
-  copyrightYear: 2026,
+    "MoAEIOU 的个人网站——收录该开发者的各类作品。",
+  copyrightYear: new Date().getFullYear(),
 } as const;
 
 export const HOME_ENTRIES: ContentEntryMeta[] = [
